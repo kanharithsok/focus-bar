@@ -14,8 +14,8 @@
 		0C574D212A7C403171E8E649 /* MenuBarLayoutUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69834B70E16033192CFAEF76 /* MenuBarLayoutUITests.swift */; };
 		124ED59403EBF4314E252DE2 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBBB7B775B866DF64B505B44 /* StatsView.swift */; };
 		12A512CA88CE8A9849E29B73 /* MozillaBrowserRestarter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C66C0B67356E38E11B15DD /* MozillaBrowserRestarter.swift */; };
+		178946AE92F086050841E4EE /* FocusBarBrowserBridge in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 22942CCBE720ED2568AD854A /* FocusBarBrowserBridge */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1ACCD027DA537CF6E5491546 /* BlocklistPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 573051A3E59577AD1DB2BD5C /* BlocklistPreset.swift */; };
-		1B2138203D50CABFB7453B16 /* HelperClientRequirement.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50449001C513875C15336B7 /* HelperClientRequirement.swift */; };
 		1D4E951E935F4E437C25D847 /* PersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB121264855164E99735F3D /* PersistenceTests.swift */; };
 		1EBC953781E324CF6CFDB55D /* BrowserBlocker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05B8C575F7355BF0316E4FEA /* BrowserBlocker.swift */; };
 		24947CF38590C1743132A61F /* com.kanharithsok.FocusBar.helper.plist in CopyFiles */ = {isa = PBXBuildFile; fileRef = 53D1FF3D182D4453B8C7406F /* com.kanharithsok.FocusBar.helper.plist */; };
@@ -34,11 +34,15 @@
 		3EFA10AB74D719D449B108D6 /* EarlyEndView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93715DE756E72F4DA88B992B /* EarlyEndView.swift */; };
 		4BB12EFA62907AE4FABB4368 /* ScatterfocusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 938570C4938F393DD2B0723C /* ScatterfocusView.swift */; };
 		4CF1956309682851FFA3B8C9 /* BlockedAttempt.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC8CD2BDFBD52F5F36872A2D /* BlockedAttempt.swift */; };
+		50C5608268C22DDFC847139E /* UnixSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26A4E05B07352BE6250ADD4C /* UnixSocket.swift */; };
 		52997747C6294CE77D8D949B /* BlockingPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5CAB365C2E854DBB9CFF2A /* BlockingPlan.swift */; };
 		58609260B99309A7BF79F675 /* FocusBarHelper in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = AF87BCEFF6D923676662F77D /* FocusBarHelper */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5890BC3A8699C3A459BF7053 /* SystemBlockingXPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1859151C37634780B1D637B /* SystemBlockingXPC.swift */; };
 		6450DAA3DEC1B6CE9CE160D1 /* SyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5004460FB490B792BC45EDD /* SyncCoordinator.swift */; };
 		65CD29EB86B09FC43E92D83C /* AppleScriptRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C7EF54F6E995189C7499FAA /* AppleScriptRunner.swift */; };
+		674D9BECD712F8F0A6695A31 /* BrowserExtensionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B2DBE8907CBF09256C67D6 /* BrowserExtensionBridge.swift */; };
+		6B6C49B5777FD33B78AA0AA5 /* BrowserExtensionInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2CB300B920FABF771AC6BD /* BrowserExtensionInstaller.swift */; };
+		6CEC0B57BD1F9AB5968D89DC /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FA35DE2D35B8C58D2B5C35A /* main.swift */; };
 		6EA0990F2DFCDD0BEE113BC9 /* SystemBlockingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0F52E525F4B9E624E39F36A /* SystemBlockingService.swift */; };
 		6FE05C6A6B38B27EA5DBDFDF /* SyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCCD8D2F2E0B269D717A442 /* SyncModels.swift */; };
 		73111F7EFC2A154927D9FBCF /* HostsBlocking.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A542148825CD731E3D6B7F /* HostsBlocking.swift */; };
@@ -48,24 +52,30 @@
 		7F8AF97A18B778625186E0B7 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE04C7635D0DEFFBB52426AF /* main.swift */; };
 		838D2E3A470E94999BBD1B37 /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9779D4867C3BDD0994259DBE /* CaptureView.swift */; };
 		83EC0B4E2F861140D2A2F392 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 90B389718DD9A61A74917EE9 /* KeyboardShortcuts */; };
+		85BF8A962535D2206153631E /* BrowserBridgeProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EADBB9EEB28ADE18E1B5107 /* BrowserBridgeProtocol.swift */; };
 		87275EF25CCF88B65EFD32EB /* StatsCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C40E7EF533E44F065E4D8275 /* StatsCalculator.swift */; };
 		8B58D821EBCFFD6DE36B4E62 /* Blocker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A470B8EFDE31F881BDC949 /* Blocker.swift */; };
+		90C13309D4A4A28A85A22B7B /* HelperClientRequirement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34CB5D287DBF94CECFE3FD97 /* HelperClientRequirement.swift */; };
 		934D23659F9054F1B39738B7 /* MenuBarLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D9D89E42C6AA7EB3599ABC /* MenuBarLabel.swift */; };
 		93FA2E06A93634FB7C758247 /* StatsCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B96EBF6B128DF4DA8D3BE50 /* StatsCalculatorTests.swift */; };
 		94345D330BC54A5A9F566BE0 /* SystemBlockingHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0060193B5B11A1754C00FD17 /* SystemBlockingHelperTests.swift */; };
 		97420B96118865A6D349C4DF /* IntentionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2D26AB00D85C6B1F565AD5 /* IntentionStore.swift */; };
 		9B72F8C0AD7B33F0E5AE52A2 /* BrowserDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8093B560355D0273D02AA879 /* BrowserDefinition.swift */; };
+		9C2AC56CB2087C4712C4F9F3 /* BrowserBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60FAA6FD1683F8BF100D6482 /* BrowserBridgeTests.swift */; };
 		A2FD8B2B49E435B2ECC2806C /* CapturePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03284EBA27DA8837AE61CC67 /* CapturePad.swift */; };
 		A30CB42F34995692534875E7 /* BlockingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82428B2972E94378AB94B2D /* BlockingEngine.swift */; };
 		A3CDDD78B8F3F049BF160B64 /* GlobalShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AFE157BD3862EB22834C634 /* GlobalShortcut.swift */; };
 		A3F030F829526069D4A7189A /* StoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3956818D57E4CFF821B7443A /* StoreTests.swift */; };
 		A935EFB763B8A5E32EEA14A7 /* HostnameMatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 006F9D82B0D42843CEDF49DB /* HostnameMatcherTests.swift */; };
+		A9A8F142E5D2D0330F38902C /* HelperClientRequirement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34CB5D287DBF94CECFE3FD97 /* HelperClientRequirement.swift */; };
 		AE7125E37A919AC89A672ECA /* BlocklistEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D34C196FDB6EF7B63F009F1B /* BlocklistEditorView.swift */; };
 		B142777D5F3628EE007ED93A /* HostnameMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E8F59C4AB1D82B9B147D43 /* HostnameMatcher.swift */; };
 		B1755631D7C3D5864E5494D6 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 29A8FAB5B1C171A525A408CF /* AppIcon.icon */; };
 		B246191BE00A79A6A642FDCD /* LoginItemManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12A1C918A205EB4570FC6022 /* LoginItemManager.swift */; };
+		B6BB29A4AEED25D6993FC584 /* UnixSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26A4E05B07352BE6250ADD4C /* UnixSocket.swift */; };
 		B98A14FA4999E0CADA682228 /* SessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1619CB0754EE465F701C8290 /* SessionManager.swift */; };
 		BD1E9DA968B3F7370F528FA8 /* CodeSigningInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CED937C59F4FF81F5C58012 /* CodeSigningInfo.swift */; };
+		BD5C541EAD7CDB2282C77EE0 /* BrowserBridgeProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EADBB9EEB28ADE18E1B5107 /* BrowserBridgeProtocol.swift */; };
 		BDFB5414513C74DBDA4627BF /* CaptureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6976686C569F4FF2CE2CB48E /* CaptureStore.swift */; };
 		BF4A1A90CA3831183C93E264 /* BlockingStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D2C7570A7EC8E144E2CBA8 /* BlockingStatusView.swift */; };
 		C06BE203F7AD69B3F62FFC7B /* HostsBlockingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D942CFC8F6722CFF14DC69D9 /* HostsBlockingTests.swift */; };
@@ -81,9 +91,11 @@
 		E80C7E686159E4E0EE90A725 /* FocusBarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AFF5B062F02CF1CF76E095E /* FocusBarApp.swift */; };
 		E8C26C687039CC42D3F641A5 /* SessionKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8F19F06A29B3FF51AEAB01 /* SessionKind.swift */; };
 		EABD5409BF638DDAC50C0061 /* StatsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C79DEFE7576D15A72B33EB2 /* StatsStore.swift */; };
+		ED11991B4F99B9F5B51B7537 /* BrowserBridgeServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73A5992F2137C7F43FCCBD5 /* BrowserBridgeServer.swift */; };
 		ED5A29D663064E3FE0A45C8F /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABCF87F3DD95067E39E3C56 /* AppModel.swift */; };
 		F8C477796708C1005DFE6136 /* FolderSyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5ADAC255F1223CFF46DD20D /* FolderSyncEngine.swift */; };
 		F9B823E44BECEC7E7D3DC2FA /* HostsBlocking.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A542148825CD731E3D6B7F /* HostsBlocking.swift */; };
+		FD191645169B43B3328F3E1E /* FocusBarFirefoxExtension in Resources */ = {isa = PBXBuildFile; fileRef = D74B7AC2844DEBF558E05BBD /* FocusBarFirefoxExtension */; };
 		FD7E5F2399DAA11140C0A345 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A603A276A96E46106D8B2F4 /* SettingsStore.swift */; };
 		FF8F712F988360ECAC6D7E2A /* SystemBlockingXPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1859151C37634780B1D637B /* SystemBlockingXPC.swift */; };
 /* End PBXBuildFile section */
@@ -95,6 +107,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 604E3FF6B81F6C706E2E0EFE;
 			remoteInfo = FocusBarHelper;
+		};
+		404C1EC7C540AD2ED76997DF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 64E65DE23B9E5B15CBB7440E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FF43F84807592363D9DB74B0;
+			remoteInfo = FocusBarBrowserBridge;
 		};
 		A4EE0AB6161EF514613CA796 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -130,6 +149,7 @@
 			dstSubfolderSpec = 6;
 			files = (
 				58609260B99309A7BF79F675 /* FocusBarHelper in Embed Dependencies */,
+				178946AE92F086050841E4EE /* FocusBarBrowserBridge in Embed Dependencies */,
 			);
 			name = "Embed Dependencies";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -147,16 +167,21 @@
 		14B519460626A44EF36B5D80 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		1619CB0754EE465F701C8290 /* SessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionManager.swift; sourceTree = "<group>"; };
 		1AFE157BD3862EB22834C634 /* GlobalShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalShortcut.swift; sourceTree = "<group>"; };
+		1FA35DE2D35B8C58D2B5C35A /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		22942CCBE720ED2568AD854A /* FocusBarBrowserBridge */ = {isa = PBXFileReference; includeInIndex = 0; path = FocusBarBrowserBridge; sourceTree = BUILT_PRODUCTS_DIR; };
 		239EBA8FE54AFDA3F808EF63 /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceController.swift; sourceTree = "<group>"; };
+		26A4E05B07352BE6250ADD4C /* UnixSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnixSocket.swift; sourceTree = "<group>"; };
 		294505A8DD46602C38CA1964 /* BlockingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockingTests.swift; sourceTree = "<group>"; };
 		29A8FAB5B1C171A525A408CF /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		2AFF5B062F02CF1CF76E095E /* FocusBarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusBarApp.swift; sourceTree = "<group>"; };
 		2B9891CB993AEFA460CFB1BF /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		2C7EF54F6E995189C7499FAA /* AppleScriptRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleScriptRunner.swift; sourceTree = "<group>"; };
 		33F672C8E3B8E58837624AB9 /* FocusBarUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FocusBarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		34CB5D287DBF94CECFE3FD97 /* HelperClientRequirement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperClientRequirement.swift; sourceTree = "<group>"; };
 		3956818D57E4CFF821B7443A /* StoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTests.swift; sourceTree = "<group>"; };
 		3B96EBF6B128DF4DA8D3BE50 /* StatsCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsCalculatorTests.swift; sourceTree = "<group>"; };
 		3E011469E2880E341EA9E47E /* SessionRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionRecord.swift; sourceTree = "<group>"; };
+		3EADBB9EEB28ADE18E1B5107 /* BrowserBridgeProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserBridgeProtocol.swift; sourceTree = "<group>"; };
 		43EF3DB4E325887D24A1F117 /* SyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncTests.swift; sourceTree = "<group>"; };
 		45F91C09F392F6A78403AB23 /* CapturePanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapturePanelController.swift; sourceTree = "<group>"; };
 		46AC14AA4248D8D3B9EDA761 /* FocusBarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FocusBarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -168,11 +193,13 @@
 		54A470B8EFDE31F881BDC949 /* Blocker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Blocker.swift; sourceTree = "<group>"; };
 		573051A3E59577AD1DB2BD5C /* BlocklistPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlocklistPreset.swift; sourceTree = "<group>"; };
 		5B4DCA6420CD7B85E124ECF3 /* blocked.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = blocked.html; sourceTree = "<group>"; };
+		60FAA6FD1683F8BF100D6482 /* BrowserBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserBridgeTests.swift; sourceTree = "<group>"; };
 		6976686C569F4FF2CE2CB48E /* CaptureStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureStore.swift; sourceTree = "<group>"; };
 		69834B70E16033192CFAEF76 /* MenuBarLayoutUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarLayoutUITests.swift; sourceTree = "<group>"; };
 		6C79DEFE7576D15A72B33EB2 /* StatsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsStore.swift; sourceTree = "<group>"; };
 		6CED937C59F4FF81F5C58012 /* CodeSigningInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeSigningInfo.swift; sourceTree = "<group>"; };
 		6DEC29C04BFC4D648664247E /* AppBlocker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBlocker.swift; sourceTree = "<group>"; };
+		72B2DBE8907CBF09256C67D6 /* BrowserExtensionBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserExtensionBridge.swift; sourceTree = "<group>"; };
 		7780BA7B86446AC294DBAB87 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		8093B560355D0273D02AA879 /* BrowserDefinition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserDefinition.swift; sourceTree = "<group>"; };
 		80BC2270115B865B25BBE929 /* FocusBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FocusBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -199,12 +226,15 @@
 		C40E7EF533E44F065E4D8275 /* StatsCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsCalculator.swift; sourceTree = "<group>"; };
 		D34C196FDB6EF7B63F009F1B /* BlocklistEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlocklistEditorView.swift; sourceTree = "<group>"; };
 		D478A8B20296BCED64965A14 /* IntentionsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentionsCard.swift; sourceTree = "<group>"; };
+		D73A5992F2137C7F43FCCBD5 /* BrowserBridgeServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserBridgeServer.swift; sourceTree = "<group>"; };
+		D74B7AC2844DEBF558E05BBD /* FocusBarFirefoxExtension */ = {isa = PBXFileReference; lastKnownFileType = folder; path = FocusBarFirefoxExtension; sourceTree = SOURCE_ROOT; };
 		D942CFC8F6722CFF14DC69D9 /* HostsBlockingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostsBlockingTests.swift; sourceTree = "<group>"; };
 		D9BF6CE4529F338C13F0C2D9 /* Capture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Capture.swift; sourceTree = "<group>"; };
 		DA5CAB365C2E854DBB9CFF2A /* BlockingPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockingPlan.swift; sourceTree = "<group>"; };
 		DABCF87F3DD95067E39E3C56 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		DB8F19F06A29B3FF51AEAB01 /* SessionKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionKind.swift; sourceTree = "<group>"; };
 		DBBB7B775B866DF64B505B44 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
+		DE2CB300B920FABF771AC6BD /* BrowserExtensionInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserExtensionInstaller.swift; sourceTree = "<group>"; };
 		E82428B2972E94378AB94B2D /* BlockingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockingEngine.swift; sourceTree = "<group>"; };
 		EC8CD2BDFBD52F5F36872A2D /* BlockedAttempt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockedAttempt.swift; sourceTree = "<group>"; };
 		EE04C7635D0DEFFBB52426AF /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -212,7 +242,6 @@
 		F0C76C56B416851D52F81DF5 /* ActiveSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveSession.swift; sourceTree = "<group>"; };
 		F4D2C7570A7EC8E144E2CBA8 /* BlockingStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockingStatusView.swift; sourceTree = "<group>"; };
 		F5004460FB490B792BC45EDD /* SyncCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncCoordinator.swift; sourceTree = "<group>"; };
-		F50449001C513875C15336B7 /* HelperClientRequirement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperClientRequirement.swift; sourceTree = "<group>"; };
 		F5ADAC255F1223CFF46DD20D /* FolderSyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderSyncEngine.swift; sourceTree = "<group>"; };
 		F8E8F59C4AB1D82B9B147D43 /* HostnameMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostnameMatcher.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -282,9 +311,12 @@
 		461CAC6C3346B46BE6B63683 /* FocusBarShared */ = {
 			isa = PBXGroup;
 			children = (
+				3EADBB9EEB28ADE18E1B5107 /* BrowserBridgeProtocol.swift */,
 				6CED937C59F4FF81F5C58012 /* CodeSigningInfo.swift */,
+				34CB5D287DBF94CECFE3FD97 /* HelperClientRequirement.swift */,
 				C1A542148825CD731E3D6B7F /* HostsBlocking.swift */,
 				A1859151C37634780B1D637B /* SystemBlockingXPC.swift */,
+				26A4E05B07352BE6250ADD4C /* UnixSocket.swift */,
 			);
 			path = FocusBarShared;
 			sourceTree = "<group>";
@@ -315,6 +347,7 @@
 			isa = PBXGroup;
 			children = (
 				294505A8DD46602C38CA1964 /* BlockingTests.swift */,
+				60FAA6FD1683F8BF100D6482 /* BrowserBridgeTests.swift */,
 				006F9D82B0D42843CEDF49DB /* HostnameMatcherTests.swift */,
 				D942CFC8F6722CFF14DC69D9 /* HostsBlockingTests.swift */,
 				AEB121264855164E99735F3D /* PersistenceTests.swift */,
@@ -332,10 +365,12 @@
 			isa = PBXGroup;
 			children = (
 				C9B88EC70574AB91FAFE77B9 /* FocusBar */,
+				FA10DBB50CD3CE100ED01D99 /* FocusBarBrowserBridge */,
 				FF57DDD7913076206A80F8F3 /* FocusBarHelper */,
 				461CAC6C3346B46BE6B63683 /* FocusBarShared */,
 				77146EF602A5659101BFE298 /* FocusBarTests */,
 				F27088EBD55C6ACE76B4988E /* FocusBarUITests */,
+				D74B7AC2844DEBF558E05BBD /* FocusBarFirefoxExtension */,
 				96C87CE878F2E8D99C794811 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -344,6 +379,7 @@
 			isa = PBXGroup;
 			children = (
 				80BC2270115B865B25BBE929 /* FocusBar.app */,
+				22942CCBE720ED2568AD854A /* FocusBarBrowserBridge */,
 				AF87BCEFF6D923676662F77D /* FocusBarHelper */,
 				46AC14AA4248D8D3B9EDA761 /* FocusBarTests.xctest */,
 				33F672C8E3B8E58837624AB9 /* FocusBarUITests.xctest */,
@@ -376,7 +412,10 @@
 				E82428B2972E94378AB94B2D /* BlockingEngine.swift */,
 				DA5CAB365C2E854DBB9CFF2A /* BlockingPlan.swift */,
 				05B8C575F7355BF0316E4FEA /* BrowserBlocker.swift */,
+				D73A5992F2137C7F43FCCBD5 /* BrowserBridgeServer.swift */,
 				8093B560355D0273D02AA879 /* BrowserDefinition.swift */,
+				72B2DBE8907CBF09256C67D6 /* BrowserExtensionBridge.swift */,
+				DE2CB300B920FABF771AC6BD /* BrowserExtensionInstaller.swift */,
 				F8E8F59C4AB1D82B9B147D43 /* HostnameMatcher.swift */,
 				F0C66C0B67356E38E11B15DD /* MozillaBrowserRestarter.swift */,
 				8BAC293114B3B042DE009C2F /* SystemBlockingClient.swift */,
@@ -406,11 +445,18 @@
 			path = FocusBarUITests;
 			sourceTree = "<group>";
 		};
+		FA10DBB50CD3CE100ED01D99 /* FocusBarBrowserBridge */ = {
+			isa = PBXGroup;
+			children = (
+				1FA35DE2D35B8C58D2B5C35A /* main.swift */,
+			);
+			path = FocusBarBrowserBridge;
+			sourceTree = "<group>";
+		};
 		FF57DDD7913076206A80F8F3 /* FocusBarHelper */ = {
 			isa = PBXGroup;
 			children = (
 				53D1FF3D182D4453B8C7406F /* com.kanharithsok.FocusBar.helper.plist */,
-				F50449001C513875C15336B7 /* HelperClientRequirement.swift */,
 				AFABBAD0B27DBA58F0419981 /* HostsBlockingService.swift */,
 				EE04C7635D0DEFFBB52426AF /* main.swift */,
 			);
@@ -425,6 +471,7 @@
 			buildConfigurationList = 36FAF2D17974138A0BCDB390 /* Build configuration list for PBXNativeTarget "FocusBar" */;
 			buildPhases = (
 				63FF8550568C7C5B738113D7 /* Sources */,
+				6CEF7A531645794867B3C6EC /* Package Zen/Firefox extension */,
 				276345250E71D9D7F816DBFA /* Resources */,
 				3CCBB53F1B0A14D151A9D452 /* CopyFiles */,
 				CD8F8CC449D73C138F8E052B /* Frameworks */,
@@ -434,6 +481,7 @@
 			);
 			dependencies = (
 				9197A3CCF5E971C162777656 /* PBXTargetDependency */,
+				00B6983720B047F14353638E /* PBXTargetDependency */,
 			);
 			name = FocusBar;
 			packageProductDependencies = (
@@ -496,6 +544,23 @@
 			productReference = AF87BCEFF6D923676662F77D /* FocusBarHelper */;
 			productType = "com.apple.product-type.tool";
 		};
+		FF43F84807592363D9DB74B0 /* FocusBarBrowserBridge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 297885C25069A8AAAC31149C /* Build configuration list for PBXNativeTarget "FocusBarBrowserBridge" */;
+			buildPhases = (
+				728F9B90B1F1B5249EEADEE5 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FocusBarBrowserBridge;
+			packageProductDependencies = (
+			);
+			productName = FocusBarBrowserBridge;
+			productReference = 22942CCBE720ED2568AD854A /* FocusBarBrowserBridge */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -503,7 +568,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					0AAD70E2A2D3657CB9A708F7 = {
 						DevelopmentTeam = "";
@@ -519,6 +584,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					604E3FF6B81F6C706E2E0EFE = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					FF43F84807592363D9DB74B0 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
@@ -543,6 +612,7 @@
 			targets = (
 				0AAD70E2A2D3657CB9A708F7 /* FocusBar */,
 				604E3FF6B81F6C706E2E0EFE /* FocusBarHelper */,
+				FF43F84807592363D9DB74B0 /* FocusBarBrowserBridge */,
 				2BAC720B6D1392BCC9C27342 /* FocusBarUITests */,
 				5756474EC858B15B22704CAE /* FocusBarTests */,
 			);
@@ -555,11 +625,36 @@
 			buildActionMask = 2147483647;
 			files = (
 				B1755631D7C3D5864E5494D6 /* AppIcon.icon in Resources */,
+				FD191645169B43B3328F3E1E /* FocusBarFirefoxExtension in Resources */,
 				763083639980EA63587C0741 /* blocked.html in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		6CEF7A531645794867B3C6EC /* Package Zen/Firefox extension */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/scripts/bundle-firefox-extension.sh",
+			);
+			name = "Package Zen/Firefox extension";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/FocusBarBrowserGuard.xpi",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"${SRCROOT}/scripts/bundle-firefox-extension.sh\"";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		073CA4C49803E32F0A8D14B4 /* Sources */ = {
@@ -590,7 +685,11 @@
 				AE7125E37A919AC89A672ECA /* BlocklistEditorView.swift in Sources */,
 				1ACCD027DA537CF6E5491546 /* BlocklistPreset.swift in Sources */,
 				1EBC953781E324CF6CFDB55D /* BrowserBlocker.swift in Sources */,
+				85BF8A962535D2206153631E /* BrowserBridgeProtocol.swift in Sources */,
+				ED11991B4F99B9F5B51B7537 /* BrowserBridgeServer.swift in Sources */,
 				9B72F8C0AD7B33F0E5AE52A2 /* BrowserDefinition.swift in Sources */,
+				674D9BECD712F8F0A6695A31 /* BrowserExtensionBridge.swift in Sources */,
+				6B6C49B5777FD33B78AA0AA5 /* BrowserExtensionInstaller.swift in Sources */,
 				08EF10F33B641CD4ECFFBC20 /* Capture.swift in Sources */,
 				A2FD8B2B49E435B2ECC2806C /* CapturePad.swift in Sources */,
 				3E5354281213F495924CCB56 /* CapturePanelController.swift in Sources */,
@@ -602,6 +701,7 @@
 				E80C7E686159E4E0EE90A725 /* FocusBarApp.swift in Sources */,
 				F8C477796708C1005DFE6136 /* FolderSyncEngine.swift in Sources */,
 				A3CDDD78B8F3F049BF160B64 /* GlobalShortcut.swift in Sources */,
+				90C13309D4A4A28A85A22B7B /* HelperClientRequirement.swift in Sources */,
 				B142777D5F3628EE007ED93A /* HostnameMatcher.swift in Sources */,
 				F9B823E44BECEC7E7D3DC2FA /* HostsBlocking.swift in Sources */,
 				D1978A8F0CCCCDBC6D831065 /* HyperfocusView.swift in Sources */,
@@ -631,6 +731,17 @@
 				DC0720E93CE677D1AD2DF2D5 /* SystemBlockingClient.swift in Sources */,
 				6EA0990F2DFCDD0BEE113BC9 /* SystemBlockingService.swift in Sources */,
 				5890BC3A8699C3A459BF7053 /* SystemBlockingXPC.swift in Sources */,
+				50C5608268C22DDFC847139E /* UnixSocket.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		728F9B90B1F1B5249EEADEE5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BD5C541EAD7CDB2282C77EE0 /* BrowserBridgeProtocol.swift in Sources */,
+				B6BB29A4AEED25D6993FC584 /* UnixSocket.swift in Sources */,
+				6CEC0B57BD1F9AB5968D89DC /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -639,7 +750,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BD1E9DA968B3F7370F528FA8 /* CodeSigningInfo.swift in Sources */,
-				1B2138203D50CABFB7453B16 /* HelperClientRequirement.swift in Sources */,
+				A9A8F142E5D2D0330F38902C /* HelperClientRequirement.swift in Sources */,
 				73111F7EFC2A154927D9FBCF /* HostsBlocking.swift in Sources */,
 				753F35813A993E41A7B764AE /* HostsBlockingService.swift in Sources */,
 				FF8F712F988360ECAC6D7E2A /* SystemBlockingXPC.swift in Sources */,
@@ -652,6 +763,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				34ED34992B9BDD4EA7ACD3B5 /* BlockingTests.swift in Sources */,
+				9C2AC56CB2087C4712C4F9F3 /* BrowserBridgeTests.swift in Sources */,
 				A935EFB763B8A5E32EEA14A7 /* HostnameMatcherTests.swift in Sources */,
 				C06BE203F7AD69B3F62FFC7B /* HostsBlockingTests.swift in Sources */,
 				1D4E951E935F4E437C25D847 /* PersistenceTests.swift in Sources */,
@@ -667,6 +779,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		00B6983720B047F14353638E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FF43F84807592363D9DB74B0 /* FocusBarBrowserBridge */;
+			targetProxy = 404C1EC7C540AD2ED76997DF /* PBXContainerItemProxy */;
+		};
 		6532A0CFFA604CA40AD803E9 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 0AAD70E2A2D3657CB9A708F7 /* FocusBar */;
@@ -747,6 +864,24 @@
 			};
 			name = Release;
 		};
+		3C959AFB0BED53E3A5940428 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_OUTPUT_FORMAT = binary;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kanharithsok.FocusBar.BrowserBridge;
+				PRODUCT_NAME = FocusBarBrowserBridge;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 		4B7DA65B63D1BA3ED7AFEE46 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -781,6 +916,24 @@
 				SKIP_INSTALL = YES;
 			};
 			name = Release;
+		};
+		796796BDDCF8F9DB07CB2B7D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_OUTPUT_FORMAT = binary;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kanharithsok.FocusBar.BrowserBridge;
+				PRODUCT_NAME = FocusBarBrowserBridge;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
 		};
 		79E2B78DCF03D2604404B857 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -858,11 +1011,12 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = FocusBar;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "FocusBar uses Apple Events only to inspect the active tab in Safari or Google Chrome when browser protection is enabled. It does not read page content.";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "FocusBar uses Apple Events only to read and, if it's on your blocklist, redirect the active tab in Safari or a Chromium-based browser (Chrome, Brave, Edge, Arc, Vivaldi, Helium) when browser protection is enabled. It does not read page content.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Kanharith Sok";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -917,11 +1071,12 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = FocusBar;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "FocusBar uses Apple Events only to inspect the active tab in Safari or Google Chrome when browser protection is enabled. It does not read page content.";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "FocusBar uses Apple Events only to read and, if it's on your blocklist, redirect the active tab in Safari or a Chromium-based browser (Chrome, Brave, Edge, Arc, Vivaldi, Helium) when browser protection is enabled. It does not read page content.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Kanharith Sok";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -976,6 +1131,15 @@
 			buildConfigurations = (
 				91BF3630E3BC41345C8B4B42 /* Debug */,
 				E3568A972E403A5F9510BD9B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		297885C25069A8AAAC31149C /* Build configuration list for PBXNativeTarget "FocusBarBrowserBridge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				796796BDDCF8F9DB07CB2B7D /* Debug */,
+				3C959AFB0BED53E3A5940428 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

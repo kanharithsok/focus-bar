@@ -1,9 +1,15 @@
 import Foundation
 import os
 
+/// The folder exchange behind `SyncCoordinator`. Tests substitute an engine
+/// that interleaves local edits with an in-flight sync.
+protocol SyncEngine: Sendable {
+    func sync(local: SyncSnapshot, folderURL: URL) async throws -> SyncOutcome
+}
+
 /// Reads and writes device snapshots inside a user-selected sync folder.
 /// The engine never touches another device's file and never deletes user data.
-actor FolderSyncEngine {
+actor FolderSyncEngine: SyncEngine {
     enum SyncFileError: LocalizedError {
         case folderUnavailable
         case newerSchema(String)

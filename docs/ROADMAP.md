@@ -2,9 +2,9 @@
 
 This is the task-level execution roadmap for the FocusBar software factory. `PLAN.md` remains the milestone and verification history; `AGENTS.md` remains the binding rule set. Do not rewrite `PLAN.md` history to match this file.
 
-- Current status (2026-11-25): FocusBar v1.0.1, M1–M7 implemented. `FB-001` baseline verified: factory validation PASS, Debug build PASS, 105 unit tests with 0 failures. Signed UI smoke NOT RUN (no code-signing identity available).
+- Current status (2026-12-21): FocusBar v1.0.1 with M1–M8 implemented. M8 (`FB-011`–`FB-015`) added the Zen/Firefox extension and browser bridge, Chromium browsers in the tab guard, a restart-workaround fix, a fail-closed helper requirement, and a sync race fix. Debug build PASS, 139 unit tests and 14 extension tests with 0 failures. Signed UI smoke NOT RUN (no code-signing identity available).
 - Active task: None.
-- Next action: `/factory-plan` to refine/promote a `BACKLOG` task, or `/factory-add-task` for new work. Manual gates require the owner on a real desktop.
+- Next action: owner desktop checks for `FB-014`/`FB-015`/`FB-017` (real browsers) and `FB-012` (signed helper), then `FB-016` (Mozilla signing). Other manual gates still require the owner on a real desktop.
 - Blockers: No code blocker. The signed UI smoke and manual TCC/helper/browser/two-Mac checks need a signed build and/or the owner on a real desktop; see `FU-021` and `FB-002`–`FB-008`.
 
 ## Status vocabulary
@@ -267,13 +267,128 @@ These tasks require a real macOS desktop session and, for permission/helper chec
 - [ ] Logs contain no user content, secrets, or full URLs.
 - [ ] Findings have severity, evidence, and a disposition; no control is weakened to pass a test.
 
+### FB-011 — Keep local edits made during an in-flight sync
+
+- Status: DONE (2026-12-21)
+- Priority: P0
+- Type: bug (data integrity)
+- Dependencies: None
+- Owner: Claude Code engineering agent
+
+**Problem:** `SyncCoordinator.syncNow()` snapshotted local data, awaited the folder engine, then replaced every store with the engine's merge and reset tombstones from it. A session finished, capture added, or capture deleted during the await was lost or resurrected.
+
+**Acceptance criteria**
+
+- [x] The engine result is re-merged with the current local state, and every store is replaced in memory before the first suspension point, then saved.
+- [x] Tombstones recorded during the sync survive.
+- [x] Regression test injects edits mid-sync through a `SyncEngine` stand-in; it fails against the previous logic (3 losses) and passes now.
+- [x] Full unit suite passes.
+
+### FB-012 — Fail closed when the helper has no team identifier
+
+- Status: BLOCKED — code and unit tests done; needs a signed build on the owner's desktop
+- Priority: P0
+- Type: security
+- Dependencies: FB-005 (signed helper session)
+- Owner: Claude Code engineering agent (code), product owner (signed check)
+
+**Problem:** `HelperClientRequirement` fell back to `identifier … and anchor apple generic` without a team identifier, which accepts any Apple-issued certificate. See `D-013`.
+
+**Acceptance criteria**
+
+- [x] The requirement is built only from a valid ten-character team identifier; otherwise the helper refuses every XPC connection while still clearing stale hosts sections.
+- [x] `HelperClientRequirementTests` cover valid, missing, and malformed team identifiers; the helper target builds and `--self-test` passes.
+- [ ] Signed manual check: the signed app in `/Applications` still registers, connects, and blocks (fold into `FB-005`).
+
+### FB-013 — Restart Zen/Firefox only when the hosts block changes
+
+- Status: DONE (2026-12-21)
+- Priority: P1
+- Type: bug
+- Dependencies: None
+- Owner: Claude Code engineering agent
+
+**Problem:** The opt-in restart ran at the end of every session, so breaks with blocking off, suspended breaks, and presets without websites restarted Zen/Firefox for nothing. Suspension and mid-session setting changes didn't trigger it at all.
+
+**Acceptance criteria**
+
+- [x] `MozillaBrowserRestarter` restarts only when the marked hosts section appears or disappears relative to the state the browsers started with; a block already present at launch is not a change.
+- [x] Every `BlockingEngine` reconfiguration (start, stop, suspension, settings) reaches the restarter through `onConfigurationChanged`.
+- [x] Browsers with a connected FocusBar extension are skipped.
+- [x] `MozillaBrowserRestarterTests` cover these cases. The quit/reopen mechanism itself is unchanged from the manually verified M6 version.
+
+### FB-014 — Chromium browsers in the active-tab guard
+
+- Status: BLOCKED — implementation and unit tests done; needs the owner's real-browser check
+- Priority: P1
+- Type: feature (owner approved 2026-12-21; `D-014`)
+- Dependencies: None
+- Owner: Claude Code engineering agent (code), product owner (manual check)
+
+**Acceptance criteria**
+
+- [x] Brave, Edge, Arc, Vivaldi, and Helium definitions use Chrome's dictionary addressed by bundle identifier; Safari/Chrome scripts unchanged; Automation usage text updated.
+- [x] `SupportedBrowsersTests` pass; the popover lists only installed supported browsers.
+- [ ] Manual: Automation prompt, active-tab redirect to the local blocked page, and attempt counting in Brave and Helium (installed here), plus Edge/Arc/Vivaldi if installed. Record Arc's result explicitly (`FU-023`).
+
+### FB-015 — Zen/Firefox extension and native-messaging bridge
+
+- Status: BLOCKED — implementation and automated tests done; needs the owner's real-browser check
+- Priority: P0
+- Type: feature (owner approved 2026-12-21; `D-015`)
+- Dependencies: None
+- Owner: Claude Code engineering agent (code), product owner (manual check)
+
+**Acceptance criteria**
+
+- [x] `FocusBarFirefoxExtension` blocks main-frame navigations, redirects already-open matching tabs at session start, returns tabs after the session (only to http(s)), retries a just-unblocked page once with the cache bypassed, and fails open on disconnect.
+- [x] `FocusBarBrowserBridge` is embedded, unprivileged, size-bounded, and reports inactive when the app is unreachable; the helper target contains no bridge code.
+- [x] App socket is 0600 with a same-UID check; never takes over a live socket or deletes a non-socket file; extension reports are validated against the active blocklist.
+- [x] The manifest is written only on a user action and only to `~/Library/Application Support/Mozilla/NativeMessagingHosts` when Zen/Firefox is installed; **Disconnect** removes only FocusBar's file; launch repairs only a FocusBar manifest that points at a moved app.
+- [x] Unit tests (protocol, server, installer, engine, end-to-end bridge executable) and Node extension tests pass.
+- [x] Real Zen 1.27.1b: with the temporary add-on loaded, Zen launched `FocusBarBrowserBridge` from the Mozilla-folder manifest and the bridge exchanged state with the Debug app (2026-12-21). This also showed Zen ignores `zen/NativeMessagingHosts`; the installer was fixed.
+- [ ] Manual in Zen (and Firefox if installed): a session redirects navigations and open tabs, attempts appear in history, quitting FocusBar lifts the block, the session end returns tabs, and no restart is needed.
+
+### FB-017 — Install the extension from Settings
+
+- Status: BLOCKED — code and automated tests done; needs the owner's click-through in Zen
+- Priority: P1
+- Type: feature (owner approved both routes 2026-12-21; `D-016`)
+- Dependencies: FB-015
+- Owner: Claude Code engineering agent (code), product owner (manual check)
+
+**Acceptance criteria**
+
+- [x] Build phase bundles `FocusBarBrowserGuard.xpi` with exactly the extension files, and `FocusBarBrowserGuard-signed.xpi` only when `signed-extension/focusbar-browser-guard.xpi` matches the source byte for byte (warning otherwise).
+- [x] **Add to Zen/Firefox…** writes the manifest and opens the preferred package with that browser; the signed package is preferred; the unsigned one is offered only to Zen, with the `about:config` explanation; Firefox without a signed package is refused without changes.
+- [x] **Update** appears when the connected extension is older than the bundled one; **Load temporarily…** copies the manifest location for about:debugging.
+- [x] `scripts/sign-firefox-extension.sh` reads AMO credentials from the environment only, runs tests and lint, signs unlisted, and stores the signed package.
+- [x] `BrowserExtensionInstallerTests`, `BundledExtensionPackageTests`, and the Node packaging tests pass (148 unit tests, 17 Node tests).
+- [x] Manual (2026-12-21, Zen 1.27.1b, unsigned Debug build): after the owner set `xpinstall.signatures.required` to false, **Add to Zen…** showed Zen's install prompt, the extension installed permanently (`focusbar@kanharithsok.xpi` in the Zen profile), Zen launched the bridge, and Settings showed Connected.
+- [ ] Manual: the installed extension reconnects after a Zen restart.
+- [ ] Manual (after `FB-016`): signed build — **Add to Zen…** and **Add to Firefox…** install without any setting change.
+
 ## Backlog — captured, not scheduled
 
-No additional tasks are captured. Add future work with `/factory-add-task`; do not insert speculative features directly here. `BACKLOG` tasks are not eligible for `/factory-next` until `/factory-plan` or the owner promotes them to `TODO`.
+### FB-016 — Ship a Mozilla-signed Zen/Firefox extension
+
+- Status: BACKLOG
+- Priority: P1
+- Type: distribution
+- Dependencies: FB-015
+- Owner: Product owner (addons.mozilla.org account and API keys)
+
+**Scope:** Create addons.mozilla.org API credentials, bump the extension version if needed, run `WEB_EXT_API_KEY=… WEB_EXT_API_SECRET=… scripts/sign-firefox-extension.sh`, rebuild (the signed package is bundled automatically), verify **Add to Zen/Firefox…** with no setting change, and commit `signed-extension/focusbar-browser-guard.xpi` with the matching source. Never commit the credentials. Until then Zen needs its signature check off and Firefox can only load a temporary add-on (`FU-022`).
+
+
+
+Add future work with `/factory-add-task`; do not insert speculative features directly here. `BACKLOG` tasks are not eligible for `/factory-next` until `/factory-plan` or the owner promotes them to `TODO`.
 
 ## Completed tasks
 
 - **FB-001 — Verify the factory baseline** — DONE 2026-11-25. Factory validation PASS; Debug build PASS; 105 unit tests, 0 failures; signed UI smoke NOT RUN (no code-signing identity); no source/project/test changes. Evidence in the task block above and `.factory/WORK_LOG.md`.
+- **FB-011 — Keep local edits made during an in-flight sync** — DONE 2026-12-21. Regression test fails against the old logic and passes now; 139 unit tests, 0 failures.
+- **FB-013 — Restart Zen/Firefox only when the hosts block changes** — DONE 2026-12-21. `MozillaBrowserRestarterTests`; 139 unit tests, 0 failures.
 
 Product milestones and their verification evidence live in `PLAN.md` §3 and §7.
 

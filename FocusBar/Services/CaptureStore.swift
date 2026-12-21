@@ -64,12 +64,18 @@ final class CaptureStore {
         await persist()
     }
 
-    /// Replaces captures with the merged multi-Mac result without triggering a
-    /// new local-change sync.
-    func applySynced(_ records: [Capture]) async {
+    /// Replaces captures in memory with the merged multi-Mac result. Returns
+    /// whether anything changed; persist with `saveSynced()`.
+    @discardableResult
+    func replaceWithSynced(_ records: [Capture]) -> Bool {
         let sorted = records.sorted { $0.createdAt > $1.createdAt }
-        guard sorted != captures else { return }
+        guard sorted != captures else { return false }
         captures = sorted
+        return true
+    }
+
+    /// Saves the current captures without triggering a new local-change sync.
+    func saveSynced() async {
         do {
             try await persistence.save(captures, to: "captures.json")
             lastError = nil

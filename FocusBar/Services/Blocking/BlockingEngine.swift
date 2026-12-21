@@ -9,6 +9,7 @@ final class BlockingEngine {
         var isActive = false
         var appBlockingEnabled = false
         var websiteBlockingEnabled = false
+        var extensionBlockingEnabled = false
         var systemBlockingConfigured = false
         var systemHostnameCount = 0
         var suspended = false
@@ -27,6 +28,15 @@ final class BlockingEngine {
     @ObservationIgnored private let appBlocker: AppBlocker
     @ObservationIgnored private let browserBlocker: BrowserBlocker
     @ObservationIgnored private let systemBlocking: SystemBlockingClient
+    @ObservationIgnored private let extensionBridge: BrowserExtensionBridge
+    @ObservationIgnored private var extensionDomains: [String] = []
+    @ObservationIgnored private var extensionDedup = BlockedAttemptDeduplicator(cooldown: 60)
+
+    /// Called after every start, stop, or reconfiguration, once the blockers
+    /// and the system helper have been told the new state.
+    @ObservationIgnored var onConfigurationChanged: (() -> Void)?
+    /// Plays a named system sound. Replaceable so tests stay silent.
+    @ObservationIgnored var playSound: (String) -> Void = { NSSound(named: $0)?.play() }
 
     @ObservationIgnored private var currentSession: ActiveSession?
     @ObservationIgnored private var currentSettings: AppSettings?
@@ -41,11 +51,13 @@ final class BlockingEngine {
     init(
         attemptStore: BlockedAttemptStore,
         notifications: NotificationService,
-        systemBlocking: SystemBlockingClient
+        systemBlocking: SystemBlockingClient,
+        extensionBridge: BrowserExtensionBridge
     ) {
         self.attemptStore = attemptStore
         self.notifications = notifications
         self.systemBlocking = systemBlocking
+        self.extensionBridge = extensionBridge
         self.appBlocker = AppBlocker()
         self.browserBlocker = BrowserBlocker()
 
@@ -65,6 +77,9 @@ final class BlockingEngine {
         browserBlocker.onRedirectFailure = { [weak self] message in
             self?.handleBrowserFailure(message)
         }
+        extensionBridge.onBlocked = { [weak self] host, browserName in
+            self?.handleExtensionBlocked(host: host, browserName: browserName)
+        }
     }
 
     func start(
@@ -83,15 +98,17 @@ final class BlockingEngine {
         appBlocker.stop()
         browserBlocker.stop()
         systemBlocking.stop()
+        publishExtensionState(active: false, domains: [], session: nil)
         currentSession = nil
         currentSettings = nil
         currentPreset = nil
         websiteBlockerConfigured = false
         status = Status(
             browserPermission: browserBlocker.permission,
-            browserNames: SupportedBrowsers.all.map(\.displayName)
+            browserNames: SupportedBrowsers.installedDisplayNames()
         )
         lastError = nil
+        onConfigurationChanged?()
     }
 
     func setSuspended(_ suspended: Bool) {
@@ -123,7 +140,9 @@ final class BlockingEngine {
 
         guard let session = currentSession, let settings = currentSettings else {
             systemBlocking.stop()
+            publishExtensionState(active: false, domains: [], session: nil)
             status = Status()
+            onConfigurationChanged?()
             return
         }
 
@@ -162,6 +181,11 @@ final class BlockingEngine {
         } else {
             systemBlocking.stop()
         }
+        publishExtensionState(
+            active: plan.extensionBlockingEnabled,
+            domains: domains,
+            session: session
+        )
 
         let permission = browserBlocker.permission
         status = Status(
@@ -170,14 +194,58 @@ final class BlockingEngine {
             websiteBlockingEnabled: plan.websiteBlockingEnabled
                 && permission != .denied
                 && permission != .timedOut,
+            extensionBlockingEnabled: plan.extensionBlockingEnabled,
             systemBlockingConfigured: plan.systemWebsiteBlockingEnabled,
             systemHostnameCount: plan.systemHostnameCount,
             suspended: plan.suspended,
             appCount: plan.appCount,
             domainCount: plan.domainCount,
             browserPermission: permission,
-            browserNames: SupportedBrowsers.all.map(\.displayName),
+            browserNames: SupportedBrowsers.installedDisplayNames(),
             notes: plan.notes
+        )
+        onConfigurationChanged?()
+    }
+
+    private func publishExtensionState(active: Bool, domains: [String], session: ActiveSession?) {
+        let effectiveDomains = active ? domains : []
+        if effectiveDomains != extensionDomains {
+            extensionDedup.resetAll()
+        }
+        extensionDomains = effectiveDomains
+        extensionBridge.publish(
+            active
+                ? .state(
+                    active: true,
+                    domains: domains,
+                    sessionID: session?.id,
+                    endsAt: session?.endDate
+                )
+                : .inactive
+        )
+    }
+
+    /// Records a navigation the Zen/Firefox extension blocked. The report
+    /// comes from another process, so only a valid hostname that matches the
+    /// current blocklist is recorded.
+    private func handleExtensionBlocked(host: String, browserName: String) {
+        guard currentSession != nil, !extensionDomains.isEmpty else { return }
+        let normalized = HostnameMatcher.normalize(host)
+        guard HostsHostnameValidator.sanitize(normalized) != nil,
+              HostnameMatcher.matches(host: normalized, blockedDomains: extensionDomains),
+              extensionDedup.shouldRecord(key: browserName, value: normalized, at: Date())
+        else {
+            return
+        }
+
+        handleBlocked(
+            BlockedEvent(
+                kind: .website,
+                identifier: normalized,
+                displayName: normalized,
+                browserName: browserName,
+                detail: "The FocusBar browser extension redirected this navigation to its blocked page."
+            )
         )
     }
 
@@ -203,7 +271,7 @@ final class BlockingEngine {
                 body: event.detail ?? event.displayName
             )
         } else {
-            NSSound(named: "Tink")?.play()
+            playSound("Tink")
         }
     }
 
@@ -212,7 +280,7 @@ final class BlockingEngine {
         if currentSettings?.notificationsEnabled == true {
             notifications.notify(title: "FocusBar browser guard", body: message)
         } else {
-            NSSound(named: "Basso")?.play()
+            playSound("Basso")
         }
     }
 }

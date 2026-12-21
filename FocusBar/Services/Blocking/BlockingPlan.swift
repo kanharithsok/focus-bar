@@ -4,7 +4,11 @@ import Foundation
 /// AppKit observers so it can be unit-tested without launching browsers/apps.
 struct BlockingPlan: Equatable, Sendable {
     var appBlockingEnabled: Bool
+    /// AppleScript active-tab guard (Safari and Chromium-based browsers).
     var websiteBlockingEnabled: Bool
+    /// The FocusBar extension in Zen/Firefox. It has its own blocked page,
+    /// so it doesn't depend on the app's bundled one.
+    var extensionBlockingEnabled: Bool
     var systemWebsiteBlockingEnabled: Bool
     var suspended: Bool
     var appCount: Int
@@ -29,11 +33,11 @@ struct BlockingPlan: Equatable, Sendable {
             && !suspended
             && !apps.isEmpty
 
-        let websiteEnabled = settings.blockWebsites
+        let extensionEnabled = settings.blockWebsites
             && breakAllowsBlocking
             && !suspended
             && !domains.isEmpty
-            && blockedPageAvailable
+        let websiteEnabled = extensionEnabled && blockedPageAvailable
 
         let systemHostnames = HostsBlocklistExpander.expand(domains: domains)
         let systemEnabled = settings.systemWideWebsiteBlockingEnabled
@@ -71,6 +75,7 @@ struct BlockingPlan: Equatable, Sendable {
         return BlockingPlan(
             appBlockingEnabled: appEnabled,
             websiteBlockingEnabled: websiteEnabled,
+            extensionBlockingEnabled: extensionEnabled,
             systemWebsiteBlockingEnabled: systemEnabled,
             suspended: suspended,
             appCount: apps.count,

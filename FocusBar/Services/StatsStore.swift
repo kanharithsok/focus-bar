@@ -34,12 +34,19 @@ final class StatsStore {
         await persist()
     }
 
-    /// Replaces history with the merged multi-Mac result without triggering a
-    /// new local-change sync.
-    func applySynced(_ records: [SessionRecord]) async {
+    /// Replaces history in memory with the merged multi-Mac result. Returns
+    /// whether anything changed; persist with `saveSynced()`. Kept synchronous
+    /// so the sync coordinator can update every store before suspending.
+    @discardableResult
+    func replaceWithSynced(_ records: [SessionRecord]) -> Bool {
         let sorted = records.sorted { $0.startDate > $1.startDate }
-        guard sorted != sessions else { return }
+        guard sorted != sessions else { return false }
         sessions = sorted
+        return true
+    }
+
+    /// Saves the current history without triggering a new local-change sync.
+    func saveSynced() async {
         do {
             try await persistence.save(sessions, to: "sessions.json")
             lastError = nil

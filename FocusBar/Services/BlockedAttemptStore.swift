@@ -30,15 +30,21 @@ final class BlockedAttemptStore {
         await persist()
     }
 
-    /// Replaces blocked-attempt history with the merged multi-Mac result
-    /// without triggering a new local-change sync.
-    func applySynced(_ records: [BlockedAttempt]) async {
+    /// Replaces blocked-attempt history in memory with the merged multi-Mac
+    /// result. Returns whether anything changed; persist with `saveSynced()`.
+    @discardableResult
+    func replaceWithSynced(_ records: [BlockedAttempt]) -> Bool {
         let sorted = records
             .sorted { $0.timestamp > $1.timestamp }
             .prefix(Self.maximumCount)
         let limited = Array(sorted)
-        guard limited != attempts else { return }
+        guard limited != attempts else { return false }
         attempts = limited
+        return true
+    }
+
+    /// Saves the current history without triggering a new local-change sync.
+    func saveSynced() async {
         do {
             try await persistence.save(attempts, to: "blockedAttempts.json")
             lastError = nil

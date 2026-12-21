@@ -15,7 +15,8 @@ This document defines the security/privacy expectations for changes. `docs/THREA
 
 | Capability | When requested | Failure behavior |
 | --- | --- | --- |
-| Automation / Apple Events | Only when browser protection inspects Safari/Chrome | Show denied/timeout status; leave tabs open; never crash or claim active protection |
+| Automation / Apple Events | Only when browser protection inspects Safari or a supported Chromium browser (one prompt per browser) | Show denied/timeout status; leave tabs open; never crash or claim active protection |
+| Zen/Firefox native messaging and extension install | When the user clicks **Add to Zen/Firefox…** or **Load temporarily…** (writes one manifest that Zen and Firefox share, then the browser asks before adding the extension) | Show "Not set up"/"Waiting for extension"; nothing is blocked in Zen/Firefox until the extension connects |
 | Notifications | First session start when notifications are enabled | Continue without notifications; show honest state |
 | Folder access | When the user chooses a sync folder | Keep local data; show an error; do not block local use |
 | Login Items (`SMAppService.mainApp`) | When the user enables Start at login | Report failure; do not change the setting silently |
@@ -33,6 +34,9 @@ This document defines the security/privacy expectations for changes. `docs/THREA
 | Intentions | `intentions.json` | Daily intentions and skipped days |
 | Blocked attempts | `blockedAttempts.json` | Bundle IDs or normalized hostnames, browser/session/time/detail only |
 | Sync bookkeeping | `syncState.json` | Device ID, last sync, tombstones |
+| Browser bridge socket | `~/Library/Application Support/FocusBar/browser-bridge.sock` | Mode 0600, same-UID peers only; exists only while the app listens; carries the active blocklist and blocked hostnames; nothing stored |
+| Native-messaging manifest | `~/Library/Application Support/Mozilla/NativeMessagingHosts/` (read by Zen and Firefox) | `com.kanharithsok.focusbar.json`: bridge path and allowed extension ID only |
+| Extension blocked page URL | Inside the browser (tab address/session history) | Holds the original URL so the tab can return; never sent to FocusBar |
 | Sync snapshots | User-selected folder `devices/device-<UUID>.json` | Opt-in; plain JSON; no active session or device-specific settings |
 | Logs | Apple unified logging | Local diagnostics; privacy annotations; no telemetry |
 
@@ -49,10 +53,21 @@ All app JSON uses a versioned envelope, atomic writes, and corrupt-file quaranti
 ## Privileged helper
 
 - Keep the XPC surface minimal and typed. No arbitrary paths, file contents, shell commands, or unvalidated hostnames.
-- Validate callers with the code-signing requirement. Never relax this for ad-hoc builds.
+- Validate callers with the code-signing requirement pinned to the team identifier. If the helper has no valid team identifier, refuse every caller. Never relax this for ad-hoc builds.
 - Only touch the marked `# >>> FocusBar managed block >>>` section; preserve unrelated content and file permissions; write atomically; refuse malformed markers.
 - Lease semantics are fail-open; cleanup covers session end, expiry, reinstall, reboot, and stale launch.
 - Any helper change is security-sensitive and needs unit tests plus a signed manual check.
+
+## Zen/Firefox extension and browser bridge
+
+- Native messaging only: no localhost HTTP server, no listening network port, and no network requests from the extension or bridge. The manifest's `allowed_extensions` limits the bridge to FocusBar's extension ID.
+- The bridge is unprivileged, runs as the user, writes nothing to disk, and never executes input. Messages are typed, size-bounded (256 KB), and unknown types are rejected.
+- The app socket is mode 0600 and checks the peer UID. Any same-user process could read the blocklist or send fake reports through it; that grants nothing beyond what the user's own processes can already do with FocusBar's JSON files. The app records a report only if it is a valid hostname that matches the active blocklist.
+- Only hostnames reach the app. Full URLs stay inside the browser (the blocked page's address) so the tab can return; the blocked page only navigates to http(s).
+- Fail open: when FocusBar quits or the bridge disconnects, the extension blocks nothing. Do not describe the extension as tamper-proof; the user can disable it.
+- Writing the manifest into the Mozilla support folder happens only on an explicit **Add to Zen/Firefox…** or **Load temporarily…**; removal deletes only a file that decodes as FocusBar's.
+- Prefer the Mozilla-signed package. The unsigned route requires the user to turn off Zen's add-on signature check (`xpinstall.signatures.required`); Settings and the README say what that means. FocusBar never changes browser preferences, writes `user.js`, or installs browser policies.
+- A signed package is bundled only when it matches the extension source byte for byte, so a build can't ship signed code that differs from the reviewed source. addons.mozilla.org credentials are read from the environment by `web-ext` and are never stored in the repository, scripts, or logs.
 
 ## Optional sync
 
