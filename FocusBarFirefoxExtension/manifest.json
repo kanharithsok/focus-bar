@@ -1,0 +1,35 @@
+{
+  "manifest_version": 2,
+  "name": "FocusBar Browser Guard",
+  "version": "1.0.0",
+  "description": "Blocks the websites in your FocusBar blocklist while a FocusBar focus session is running. Requires the FocusBar Mac app; it makes no network requests and collects no data.",
+  "author": "Kanharith Sok",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "focusbar@kanharithsok",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "webRequest",
+    "webRequestBlocking",
+    "webNavigation",
+    "tabs",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "scripts": ["matcher.js", "background.js"],
+    "persistent": true
+  },
+  "web_accessible_resources": ["blocked.html"],
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "incognito": "spanning"
+}

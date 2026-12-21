@@ -30,8 +30,18 @@ struct BlockingStatusView: View {
                         icon: "safari",
                         title: "Browser tabs",
                         enabled: status.websiteBlockingEnabled,
-                        detail: "\(status.browserNames.joined(separator: " + ")) · \(status.domainCount) domains"
+                        detail: "\(status.browserNames.joined(separator: ", ")) · \(status.domainCount) domains"
                     )
+
+                    if showsExtensionRow {
+                        statusRow(
+                            icon: "puzzlepiece.extension",
+                            title: "Zen/Firefox extension",
+                            enabled: status.extensionBlockingEnabled
+                                && app.browserExtensionBridge.hasConnectedExtension,
+                            detail: "\(app.browserExtensionBridge.connectedBrowserNames.joined(separator: ", ")) · \(status.domainCount) domains"
+                        )
+                    }
 
                     if status.systemBlockingConfigured {
                         systemBlockingRow
@@ -55,7 +65,7 @@ struct BlockingStatusView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Text("Best effort only. FocusBar cannot guarantee enforcement; background tabs, fast navigations, and quit requests can be missed or refused.")
+                Text("Best effort only. FocusBar cannot guarantee enforcement; the active-tab guard can miss background tabs and fast navigations, and quit requests can be refused.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -68,6 +78,12 @@ struct BlockingStatusView: View {
                 }
             }
         }
+    }
+
+    /// Shown once Zen/Firefox are set up, so a missing connection is visible.
+    private var showsExtensionRow: Bool {
+        app.browserExtensionInstaller.isConfigured
+            || app.browserExtensionBridge.hasConnectedExtension
     }
 
     @ViewBuilder
@@ -104,7 +120,7 @@ struct BlockingStatusView: View {
             }
         case .unknown:
             VStack(alignment: .leading, spacing: 4) {
-                Text("Browser Automation permission hasn't been checked yet. Open Safari or Chrome, then check access.")
+                Text("Browser Automation permission hasn't been checked yet. Open Safari or a supported Chromium browser, then check access.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

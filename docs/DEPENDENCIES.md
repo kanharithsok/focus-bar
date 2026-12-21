@@ -8,6 +8,8 @@
 | XcodeGen | 2.48.0 in the verified environment (2.46+ documented) | Development tool | Generates `FocusBar.xcodeproj` from `project.yml` | Approved development tool; not shipped |
 | Xcode / Swift toolchain | Xcode 27.2 (27B52), Swift 6.4.2 compiler, Swift 5 language mode | Platform toolchain | Build/test | Environment, not a project dependency |
 | macOS SDK | Deployment target 14.0 | Platform | Supported OS | Product requirement |
+| Node.js | Any current release (v26 in the verified environment) | Development tool | Runs `scripts/firefox-extension.test.mjs` with the built-in test runner; no npm packages | Approved development tool; not shipped |
+| `web-ext` (Mozilla) | Major version 8, fetched by `npx` in `scripts/sign-firefox-extension.sh` | Release tool (optional) | Lint and sign the Zen/Firefox extension through addons.mozilla.org | Owner-run only; not installed or shipped; credentials come from the environment and are never committed |
 
 System frameworks (SwiftUI, AppKit, Foundation, OSLog, ServiceManagement, Security, etc.) are part of macOS and are not third-party dependencies.
 

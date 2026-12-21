@@ -60,13 +60,22 @@ final class IntentionStore {
         await persist()
     }
 
-    /// Replaces intentions with the merged multi-Mac result without triggering
-    /// a new local-change sync.
-    func applySynced(intentions newIntentions: [DailyIntention], skippedDays newSkippedDays: Set<Date>) async {
+    /// Replaces intentions in memory with the merged multi-Mac result.
+    /// Returns whether anything changed; persist with `saveSynced()`.
+    @discardableResult
+    func replaceWithSynced(
+        intentions newIntentions: [DailyIntention],
+        skippedDays newSkippedDays: Set<Date>
+    ) -> Bool {
         let sorted = newIntentions.sorted { $0.createdAt < $1.createdAt }
-        guard sorted != intentions || newSkippedDays != skippedDays else { return }
+        guard sorted != intentions || newSkippedDays != skippedDays else { return false }
         intentions = sorted
         skippedDays = newSkippedDays
+        return true
+    }
+
+    /// Saves the current intentions without triggering a new local-change sync.
+    func saveSynced() async {
         do {
             let file = IntentionFile(
                 intentions: intentions,

@@ -341,6 +341,25 @@ final class FolderSyncEngineTests: XCTestCase {
     }
 }
 
+/// Runs local edits while the real folder sync is in flight, the way a user
+/// (or a finishing session) can while iCloud file coordination is slow.
+private actor InterleavingSyncEngine: SyncEngine {
+    private let wrapped = FolderSyncEngine()
+    private var duringSync: (@MainActor () async -> Void)?
+
+    func setDuringSync(_ action: (@MainActor () async -> Void)?) {
+        duringSync = action
+    }
+
+    func sync(local: SyncSnapshot, folderURL: URL) async throws -> SyncOutcome {
+        if let action = duringSync {
+            duringSync = nil
+            await action()
+        }
+        return try await wrapped.sync(local: local, folderURL: folderURL)
+    }
+}
+
 @MainActor
 final class SyncCoordinatorTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_700_000_000)
@@ -351,9 +370,10 @@ final class SyncCoordinatorTests: XCTestCase {
         let stats: StatsStore
         let captures: CaptureStore
         let settings: SettingsStore
+        var persistence: PersistenceController? = nil
     }
 
-    private func makeEnvironment() async -> Environment {
+    private func makeEnvironment(engine: any SyncEngine = FolderSyncEngine()) async -> Environment {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FocusBarCoordinator-\(UUID().uuidString)", isDirectory: true)
         let persistence = PersistenceController(directory: directory)
@@ -375,6 +395,7 @@ final class SyncCoordinatorTests: XCTestCase {
             captures: captures,
             intentions: intentions,
             blockedAttempts: attempts,
+            engine: engine,
             dateProvider: { self.base }
         )
         await coordinator.start()
@@ -383,8 +404,63 @@ final class SyncCoordinatorTests: XCTestCase {
             coordinator: coordinator,
             stats: stats,
             captures: captures,
-            settings: settings
+            settings: settings,
+            persistence: persistence
         )
+    }
+
+    func testLocalEditsDuringAnInFlightSyncSurvive() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FocusBarInFlight-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let engine = InterleavingSyncEngine()
+        let env = await makeEnvironment(engine: engine)
+        defer { try? FileManager.default.removeItem(at: env.directory) }
+        await env.coordinator.enable(folderURL: folder)
+
+        guard let doomed = await env.captures.add(
+            text: "Delete during sync",
+            sessionID: nil,
+            source: .distraction,
+            at: base
+        ) else {
+            return XCTFail("Expected a capture")
+        }
+        await env.coordinator.syncNow()
+
+        let finished = makeRecord(focusObject: "Finished mid-sync", startDate: base)
+        var added: Capture?
+        await engine.setDuringSync { [env] in
+            added = await env.captures.add(
+                text: "Added during sync",
+                sessionID: nil,
+                source: .distraction,
+                at: self.base.addingTimeInterval(60)
+            )
+            await env.stats.upsert(finished)
+            await env.captures.delete(doomed)
+        }
+        await env.coordinator.syncNow()
+
+        let addedID = try XCTUnwrap(added?.id)
+        XCTAssertTrue(env.captures.captures.contains { $0.id == addedID }, "A capture added mid-sync was dropped")
+        XCTAssertTrue(env.stats.sessions.contains { $0.id == finished.id }, "A session finished mid-sync was dropped")
+        XCTAssertFalse(env.captures.captures.contains { $0.id == doomed.id }, "A capture deleted mid-sync came back")
+
+        // The tombstone survives, so the next sync exports it and doesn't
+        // resurrect the capture from this Mac's own older snapshot.
+        await env.coordinator.syncNow()
+        XCTAssertFalse(env.captures.captures.contains { $0.id == doomed.id })
+        XCTAssertTrue(env.captures.captures.contains { $0.id == addedID })
+
+        let persistence = try XCTUnwrap(env.persistence)
+        let saved = await persistence.load([Capture].self, from: "captures.json") ?? []
+        XCTAssertTrue(saved.contains { $0.id == addedID })
+        XCTAssertFalse(saved.contains { $0.id == doomed.id })
+
+        await env.coordinator.disable()
     }
 
     func testTwoCoordinatorsShareHistoryThroughFolder() async throws {

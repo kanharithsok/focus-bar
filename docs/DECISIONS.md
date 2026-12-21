@@ -38,6 +38,7 @@ Status values: `ACCEPTED`, `SUPERSEDED`, `PROPOSED`, `REJECTED`.
 - Decision: App blocking uses hide by default and a normal quit request only. Browser guard is Safari + Chrome, active tab only. The opt-in hosts block is best effort.
 - Rationale: Avoid data loss and false enforcement claims; macOS permissions and browser caches limit guarantees.
 - Evidence: `AGENTS.md`, `README.md` Blocking limitations, `PLAN.md` §4–5.
+- Update (2026-12-21): the browser scope is superseded by `D-014` (Chromium browsers in the AppleScript guard) and `D-015` (Zen/Firefox extension). Hide-by-default, normal quit requests only, and best-effort wording are unchanged.
 
 ## D-006 — Privileged helper only for system-wide hosts blocking
 
@@ -45,6 +46,7 @@ Status values: `ACCEPTED`, `SUPERSEDED`, `PROPOSED`, `REJECTED`.
 - Decision: Use one signed `SMAppService` LaunchDaemon that manages only the marked `/etc/hosts` section, validates callers by code-signing requirement, and fails open via a lease.
 - Rationale: Extends blocking beyond Safari/Chrome without a Network Extension or a second privileged component.
 - Evidence: `FocusBarHelper`, `FocusBarShared/HostsBlocking.swift`, `docs/THREAT_MODEL.md`, `PLAN.md` M6.
+- Update (2026-12-21): caller validation now fails closed; see `D-013`.
 
 ## D-007 — Folder-based sync instead of CloudKit
 
@@ -88,3 +90,37 @@ Status values: `ACCEPTED`, `SUPERSEDED`, `PROPOSED`, `REJECTED`.
 - Decision: Adopt the `dak-peak`-style software factory with `.factory/` state, 10 `/factory-*` commands, FocusBar-specific skills, `docs/ROADMAP.md` (`FB-NNN`), and `docs/FOLLOW_UPS.md`. `PLAN.md` remains milestone history.
 - Rationale: Durable, resumable agent workflow with explicit verification and no automatic release actions.
 - Evidence: `.factory/`, `.opencode/commands`, `.opencode/skills`, `scripts/validate-factory.sh`.
+
+## D-013 — Helper caller validation fails closed
+
+- Status: ACCEPTED (2026-12-21)
+- Decision: `HelperClientRequirement` builds the XPC client requirement only from a valid ten-character team identifier (`identifier … and anchor apple generic and certificate leaf[subject.OU] = TEAM`). Without one, the helper still clears stale hosts sections at launch but refuses every XPC connection.
+- Rationale: The previous fallback (`identifier … and anchor apple generic`) accepted any Apple-issued certificate, so another developer's app using a FocusBar bundle identifier could drive the root helper whenever the helper lacked a team identifier. Signed builds are unaffected; ad-hoc builds were already unsupported.
+- Evidence: `FocusBarShared/HelperClientRequirement.swift`, `FocusBarHelper/main.swift`, `HelperClientRequirementTests`.
+
+## D-014 — Chromium browsers in the AppleScript tab guard
+
+- Status: ACCEPTED (2026-12-21, owner approved)
+- Decision: Extend the active-tab guard from Safari + Chrome to Brave, Microsoft Edge, Arc, Vivaldi, and Helium using Chrome's scripting dictionary (`URL of active tab of front window`). New browsers are addressed by bundle identifier. Safari and Chrome scripts are unchanged.
+- Rationale: These browsers ship the same dictionary (verified for Brave and Helium on this Mac by `sdef`), so they gain the friendly blocked page and attempt counting with no new mechanism. Each browser triggers its own macOS Automation prompt.
+- Residual: Arc's scripting and every new browser's redirect still need a manual desktop check (`FB-014`, `FU-023`). Same active-tab-only limits as before.
+- Evidence: `BrowserDefinition.swift`, `SupportedBrowsersTests`, `NSAppleEventsUsageDescription` in `project.yml`.
+
+## D-015 — Zen/Firefox extension with a native-messaging bridge
+
+- Status: ACCEPTED (2026-12-21, owner approved); distribution pending Mozilla signing (`FU-022`)
+- Decision: Add `FocusBarFirefoxExtension` (MV2, persistent background) that blocks main-frame navigations with `webRequest`, redirects already-open matching tabs at session start, and returns them after the session. It learns the block state through native messaging from `FocusBarBrowserBridge`, an unprivileged executable embedded in the app, which relays to a user-only Unix socket served by the app. The opt-in Zen/Firefox restart remains as a fallback and skips browsers whose extension is connected.
+- Rationale: Zen/Firefox have no tab scripting and keep their own DNS cache and connection pool, so `/etc/hosts` changes reach them late; the restart workaround is disruptive (private windows are lost; stock Firefox doesn't restore tabs by default). An in-browser `webRequest` check runs before the cache or connection pool is used, applies instantly in every tab, needs no restart, and can show a friendly page and count attempts.
+- Alternatives rejected: a `pf` firewall anchor (blocks shared CDN addresses, changes system network configuration, needs approval under `AGENTS.md`); a localhost HTTP server (opens a network listener reachable by web pages); editing browser prefs or enterprise policies (intrusive; policies apply only at browser launch); Accessibility-based URL reading (new high-trust permission, fragile).
+- Privacy: native messaging and the socket are local; the extension makes no network requests and declares no data collection. Only blocked hostnames reach the app. Native-messaging manifests are written only after the user clicks **Connect…**.
+- Residual: release Firefox installs only Mozilla-signed extensions; until the owner signs it (free, unlisted AMO channel), Firefox can load it only as a temporary add-on and Zen needs its signature check turned off (`D-016`). The user can disable the extension; it runs in private windows only if allowed.
+- Evidence: `FocusBarFirefoxExtension/`, `FocusBarBrowserBridge/main.swift`, `FocusBarShared/BrowserBridgeProtocol.swift`, `BrowserBridgeServer`, `BrowserExtensionBridge`, `BrowserExtensionInstaller`, `BrowserBridgeTests`, `scripts/firefox-extension.test.mjs`.
+
+## D-016 — Installing the Zen/Firefox extension
+
+- Status: ACCEPTED (2026-12-21, owner chose to support both routes)
+- Decision: Settings offers **Add to Zen/Firefox…** per installed browser. It writes the shared native-messaging manifest and opens a bundled `.xpi` with that browser, which shows its own install prompt; the extension then stays installed. The Mozilla-signed package (`signed-extension/focusbar-browser-guard.xpi`, produced by the owner with `scripts/sign-firefox-extension.sh` and bundled only when it matches the source byte for byte) is preferred and works in Zen and Firefox. Without it, the unsigned package is offered to Zen only, and Settings explains that the user must set `xpinstall.signatures.required` to false themselves. **Load temporarily…** remains for trying it out. FocusBar offers **Update** when the connected extension is older than the bundled one.
+- Evidence for the routes: Zen 1.27.1b's `AppConstants` has `MOZ_REQUIRE_SIGNING: false`, so its signing preference is honored; release Firefox hard-codes the requirement. Zen and Firefox both read native-messaging manifests only from `~/Library/Application Support/Mozilla/NativeMessagingHosts`: Zen 1.27.1b launched the bridge as soon as the manifest moved there and ignored `zen/NativeMessagingHosts`.
+- Alternatives rejected: FocusBar writing `user.js`/prefs or enterprise policies to skip the prompt or the signature check (changes browser security settings behind the user's back; policies need admin rights or edits inside the browser's app bundle); hosting updates online (needs a server and network requests).
+- Residual: the unsigned route lowers Zen's add-on signature protection for all add-ons until the user turns it back on; it's disclosed in Settings and the README and is unnecessary once a signed package ships (`FB-016`).
+- Evidence: `BrowserExtensionInstaller`, `SettingsView` (Zen and Firefox), `scripts/bundle-firefox-extension.sh`, `scripts/sign-firefox-extension.sh`, `BrowserExtensionInstallerTests`, `BundledExtensionPackageTests`, `scripts/firefox-extension.test.mjs`.

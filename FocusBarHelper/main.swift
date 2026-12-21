@@ -8,13 +8,18 @@ import os
 /// from anything other than the FocusBar app signed by the same team.
 final class FocusBarHelperListenerDelegate: NSObject, NSXPCListenerDelegate {
     private let service: HostsBlockingService
+    private let acceptsConnections: Bool
     private let logger = Logger(
         subsystem: SystemBlockingConstants.machServiceName,
         category: "listener"
     )
 
-    init(service: HostsBlockingService) {
+    /// `acceptsConnections` is false when no client code-signing requirement
+    /// could be built. The helper then refuses every caller instead of
+    /// accepting unverified ones.
+    init(service: HostsBlockingService, acceptsConnections: Bool) {
         self.service = service
+        self.acceptsConnections = acceptsConnections
         super.init()
     }
 
@@ -22,6 +27,10 @@ final class FocusBarHelperListenerDelegate: NSObject, NSXPCListenerDelegate {
         _ listener: NSXPCListener,
         shouldAcceptNewConnection newConnection: NSXPCConnection
     ) -> Bool {
+        guard acceptsConnections else {
+            logger.error("Rejecting XPC connection: no client code-signing requirement is available")
+            return false
+        }
         logger.info("Accepting FocusBar XPC connection")
         newConnection.exportedInterface = NSXPCInterface(with: FocusBarHelperXPCProtocol.self)
         newConnection.exportedObject = service
@@ -68,7 +77,6 @@ let logger = Logger(
 logger.info("Starting FocusBarHelper")
 
 let service = HostsBlockingService()
-let delegate = FocusBarHelperListenerDelegate(service: service)
 let listener = NSXPCListener(machServiceName: SystemBlockingConstants.machServiceName)
 
 // Clean up the hosts section on unregister/logout/reboot. A crash or SIGKILL
@@ -82,12 +90,19 @@ terminationSource.setEventHandler {
 }
 terminationSource.resume()
 
-if let requirement = HelperClientRequirement.make() {
+// Fail closed. An unsigned or ad-hoc helper has no team identifier, so it
+// still clears stale hosts sections at launch but serves no clients.
+let requirement = HelperClientRequirement.make()
+if let requirement {
     listener.setConnectionCodeSigningRequirement(requirement)
 } else {
-    logger.error("Could not build a client code-signing requirement")
+    logger.error("No team identifier; refusing all XPC clients")
 }
 
+let delegate = FocusBarHelperListenerDelegate(
+    service: service,
+    acceptsConnections: requirement != nil
+)
 listener.delegate = delegate
 listener.activate()
 

@@ -20,7 +20,7 @@ final class SyncCoordinator {
     @ObservationIgnored private let captures: CaptureStore
     @ObservationIgnored private let intentions: IntentionStore
     @ObservationIgnored private let blockedAttempts: BlockedAttemptStore
-    @ObservationIgnored private let engine: FolderSyncEngine
+    @ObservationIgnored private let engine: any SyncEngine
     @ObservationIgnored private let dateProvider: () -> Date
     @ObservationIgnored private let canApplySharedSettings: @MainActor () -> Bool
 
@@ -43,7 +43,7 @@ final class SyncCoordinator {
         intentions: IntentionStore,
         blockedAttempts: BlockedAttemptStore,
         canApplySharedSettings: @escaping @MainActor () -> Bool = { true },
-        engine: FolderSyncEngine = FolderSyncEngine(),
+        engine: any SyncEngine = FolderSyncEngine(),
         dateProvider: @escaping () -> Date = { Date() }
     ) {
         self.persistence = persistence
@@ -191,7 +191,6 @@ final class SyncCoordinator {
 
             await apply(outcome)
 
-            state.deletions = outcome.snapshot.deletions
             state.lastSyncAt = dateProvider()
             await saveState()
 
@@ -275,14 +274,28 @@ final class SyncCoordinator {
     }
 
     private func apply(_ outcome: SyncOutcome) async {
-        let merged = outcome.snapshot
-        await stats.applySynced(merged.sessions)
-        await captures.applySynced(merged.captures)
-        await intentions.applySynced(
+        // The engine merged a snapshot taken before it began reading the
+        // folder. Sessions, captures, deletions, and attempts recorded on this
+        // Mac while it worked are not in that result, so merge it once more
+        // with the current local state. Merging is idempotent; the local edits
+        // reach the folder on the follow-up sync their change scheduled.
+        let merged = SyncMerge.merge(local: makeSnapshot(), remotes: [outcome.snapshot])
+
+        // Update every store before the first suspension point so no local
+        // edit can land between this merge and the in-memory replacement.
+        let sessionsChanged = stats.replaceWithSynced(merged.sessions)
+        let capturesChanged = captures.replaceWithSynced(merged.captures)
+        let intentionsChanged = intentions.replaceWithSynced(
             intentions: merged.intentions,
             skippedDays: Set(merged.skippedDays)
         )
-        await blockedAttempts.applySynced(merged.blockedAttempts)
+        let attemptsChanged = blockedAttempts.replaceWithSynced(merged.blockedAttempts)
+        state.deletions = merged.deletions
+
+        if sessionsChanged { await stats.saveSynced() }
+        if capturesChanged { await captures.saveSynced() }
+        if intentionsChanged { await intentions.saveSynced() }
+        if attemptsChanged { await blockedAttempts.saveSynced() }
 
         if let shared = merged.sharedSettings,
            shared.updatedAt > (settings.settings.sharedSettingsUpdatedAt ?? .distantPast),

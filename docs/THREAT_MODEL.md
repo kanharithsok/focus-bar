@@ -1,6 +1,6 @@
 # FocusBar — Threat Model
 
-Scope: the native macOS app, its local data, the optional sync folder, and the privileged `FocusBarHelper` LaunchDaemon. This is a single-user, local-first product with no FocusBar servers or network calls.
+Scope: the native macOS app, its local data, the optional sync folder, the privileged `FocusBarHelper` LaunchDaemon, and the unprivileged `FocusBarBrowserBridge` plus the FocusBar Zen/Firefox extension. This is a single-user, local-first product with no FocusBar servers or network calls.
 
 ## Assets
 
@@ -23,12 +23,13 @@ Scope: the native macOS app, its local data, the optional sync folder, and the p
 4. **App → local filesystem.** Application Support JSON and corrupt-file quarantine; user-selected folder access via the standard picker.
 5. **User → app.** The user can deny permissions, force-quit, delete the app, or remove the helper; the design must fail open and stay honest.
 6. **Build → shipped artifact.** XcodeGen-generated project, SPM dependency resolution, code signing, and the embedded LaunchDaemon.
+7. **Browser extension → bridge → app.** Zen/Firefox launch the bridge for the extension named in the native-messaging manifest; the bridge talks to the app over a same-user Unix socket. Messages from the extension, the bridge, and any same-user process that reaches the socket are untrusted input.
 
 ## Threat scenarios and mitigations
 
 | # | Threat | Impact | Mitigation / expected behavior |
 | --- | --- | --- | --- |
-| T1 | Local process impersonates FocusBar and calls the helper | Arbitrary hosts modification as root | Helper validates the XPC client with a code-signing requirement; rejects unsigned/wrong-team clients. Never weaken for ad-hoc builds. |
+| T1 | Local process impersonates FocusBar and calls the helper | Arbitrary hosts modification as root | Helper validates the XPC client with a code-signing requirement pinned to its team identifier; rejects unsigned/wrong-team clients. Without a valid team identifier it refuses every client instead of accepting any Apple-issued certificate (`D-013`). Never weaken for ad-hoc builds. |
 | T2 | Malformed/hostile hostname reaches the helper | Injection, invalid hosts entries, resolution breakage | Validate/normalize hostnames; bound count/length; expand only known common subdomains; reject empty, path, whitespace, wildcard, or non-host input. |
 | T3 | Helper overwrites unrelated `/etc/hosts` content | System-wide name-resolution damage | Only remove/append the marked section; refuse malformed markers; atomic write; preserve mode; tests for round trips. |
 | T4 | Crash/force-quit leaves a permanent block | User loses connectivity until manual repair | Fail-open lease (30 s) with heartbeat (8 s); cleanup on expire, helper launch, SIGTERM/unregister, reboot; manual force-quit/reboot verification is required. |
@@ -45,12 +46,21 @@ Scope: the native macOS app, its local data, the optional sync folder, and the p
 | T15 | Ad-hoc/unsigned Debug build tries to use the helper | False failure or weakened security | UI detects ad-hoc signing and explains the requirement; helper remains strict. |
 | T16 | Logs or crash reports expose personal content | Privacy exposure | Unified logging with privacy annotations; no third-party crash upload; never log focus/capture text, full URLs, folder paths, or signing identities. |
 | T17 | User misunderstands hosts blocking as guaranteed | Security/trust harm | UI/README disclose VPN, DoH, cached DNS, cached pages, IP literals, no wildcards, and browser cache behavior. |
+| T18 | Same-user process connects to the browser-bridge socket | Reads the active blocklist; injects fake blocked attempts | Socket mode 0600 and peer-UID check; app records only valid hostnames that match the active blocklist, de-duplicated. Residual: equivalent to same-user access to FocusBar's JSON files (accepted). |
+| T19 | Another extension or a web page tries to use the native host | Reads block state or spams reports | Manifest `allowed_extensions` lists only FocusBar's ID; the browser enforces it; web pages cannot reach native hosts. |
+| T20 | Hostile or oversized message on native messaging or the socket | Crash, memory exhaustion, injection | Typed decoding; unknown types rejected; 256 KB frame/line cap; bridge never executes input; hostnames bounded and re-validated in the app. |
+| T21 | Extension, bridge, or app stops (quit, crash, extension disabled, temporary add-on removed) | Blocking silently stops in Zen/Firefox | Fail open by design; Settings and the popover show whether an extension is connected; README states the extension is best effort and can be disabled. |
+| T22 | Crafted blocked-page URL tries to navigate to `javascript:`/`file:` | Script or local-file navigation from an extension page | Blocked page returns only to http(s) URLs; the extension's UUID is random per install. |
+| T23 | Native-messaging manifest replaced to point elsewhere | Browser launches another program when the extension connects | Same-user write access is required (accepted residual); FocusBar rewrites only its own manifest on Add/Load temporarily/repair and shows the connection state. |
+| T24 | User turns off Zen's add-on signature check for the unsigned extension | Other unsigned add-ons can be installed in Zen | Each install still asks the user; Settings/README explain the trade-off and that only trusted add-ons should be added; FocusBar never flips the setting; the signed package removes the need (`D-016`, `FB-016`). Accepted residual until signed. |
+| T25 | Stale or tampered signed package in `signed-extension/` | App ships extension code that differs from the reviewed source | Build phase bundles it only when every file matches the source byte for byte; otherwise a build warning and unsigned-only. The browser verifies Mozilla's signature on install. |
 
 ## Out of scope / accepted residual risks
 
 - A local attacker with the user's account can read local JSON files and the sync folder. FocusBar does not encrypt app data at rest and does not claim to.
 - Sync snapshots are not end-to-end encrypted; the folder provider's protections apply.
 - `/etc/hosts` blocking is bypassable (VPN, encrypted DNS, cached DNS/connections, IP literals, apps that ignore hosts). It is best effort.
+- The Zen/Firefox extension can be disabled or removed by the user, runs in private windows only when allowed, and is a temporary add-on until Mozilla signs it.
 - Cached browser pages/connections may survive a hosts change until reload/restart; FocusBar does not delete browser profile/cache data.
 - The app is not sandboxed in v1 because Apple Events and app-bundle inspection require broader access. It is distributed outside the App Store.
 - No notarization/release automation in v1; the Homebrew cask uses a development-signed build.

@@ -145,8 +145,8 @@ struct SettingsView: View {
 
                 Divider()
 
-                Toggle("Guard active Safari and Chrome tabs", isOn: settingBinding(\.blockWebsites))
-                Text("Best effort: only the active tab is inspected, about once per second while a supported browser is foreground. Background tabs, fast navigations, and permission failures can be missed.")
+                Toggle("Block listed websites in browsers", isOn: settingBinding(\.blockWebsites))
+                Text("Safari, Chrome, Brave, Edge, Arc, Vivaldi, and Helium: FocusBar checks the active tab about once per second through Automation and redirects it to a local blocked page. Best effort: background tabs, fast navigations, and permission failures can be missed.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -171,11 +171,15 @@ struct SettingsView: View {
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if app.blockingEngine.status.browserPermission == .unknown {
-                    Text("Open Safari or Chrome, then click Retry to trigger the macOS Automation prompt. FocusBar reads only the active tab's URL.")
+                    Text("Open Safari or a supported Chromium browser, then click Retry to trigger the macOS Automation prompt. macOS asks once per browser. FocusBar reads only the active tab's URL.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
+                Divider()
+
+                browserExtensionControls
 
                 Divider()
 
@@ -191,6 +195,139 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    @ViewBuilder
+    private var browserExtensionControls: some View {
+        let installer = app.browserExtensionInstaller
+        let bridge = app.browserExtensionBridge
+        let browsers = installer.installedBrowsers
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Zen and Firefox")
+                    .font(.callout.weight(.medium))
+                StatusPill(text: extensionStatusText, color: extensionStatusColor)
+                Spacer()
+                if installer.isConfigured {
+                    Button("Disconnect") { app.disconnectBrowserExtension() }
+                        .font(.caption)
+                        .help("Stops Zen and Firefox from reaching FocusBar. Remove the extension in the browser's Add-ons page.")
+                }
+            }
+
+            Text("A small FocusBar extension blocks listed sites in every Zen or Firefox tab the moment a session starts, with no browser restart, and returns the tabs afterward. It talks only to FocusBar on this Mac and blocks nothing while FocusBar isn't running.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if browsers.isEmpty {
+                Text("Install Zen or Firefox to use the extension.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
+            ForEach(browsers) { browser in
+                browserExtensionRow(for: browser)
+            }
+
+            if !installer.hasSignedPackage,
+               browsers.contains(where: { $0.acceptsUnsignedPackages && bridge.connection(for: $0) == nil }) {
+                unsignedExtensionHint
+            }
+
+            if !browsers.isEmpty {
+                HStack(spacing: 8) {
+                    Text("Just trying it? Load it until the browser quits, with no setting changes.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Load temporarily…") { app.loadBrowserExtensionTemporarily() }
+                        .font(.caption)
+                }
+            }
+
+            if let error = installer.lastError {
+                Text(error)
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let error = bridge.lastError {
+                Text(error)
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let action = installer.lastAction {
+                Text(action)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onAppear { installer.refresh() }
+    }
+
+    private func browserExtensionRow(for browser: GeckoBrowser) -> some View {
+        let installer = app.browserExtensionInstaller
+        let connection = app.browserExtensionBridge.connection(for: browser)
+
+        return HStack(spacing: 6) {
+            Image(systemName: connection == nil ? "circle" : "checkmark.circle.fill")
+                .foregroundStyle(connection == nil ? Color.secondary : Color.green)
+                .accessibilityHidden(true)
+            Text(browser.displayName)
+                .font(.caption)
+            if let connection {
+                Text(connection.extensionVersion.map { "Connected · version \($0)" } ?? "Connected")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let connection {
+                if installer.extensionNeedsUpdate(installedVersion: connection.extensionVersion),
+                   installer.canAddExtension(to: browser) {
+                    Button("Update") { app.addBrowserExtension(to: browser) }
+                        .font(.caption)
+                }
+            } else if installer.canAddExtension(to: browser) {
+                Button("Add to \(browser.displayName)…") { app.addBrowserExtension(to: browser) }
+                    .font(.caption)
+            } else {
+                Text("Needs the Mozilla-signed extension")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var unsignedExtensionHint: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("This extension isn't signed by Mozilla yet, so Zen adds it only after you allow unsigned add-ons: in Zen, open about:config, search for xpinstall.signatures.required, and set it to false. Zen then lets you add any unsigned add-on after asking you, so only add ones you trust. Firefox needs a Mozilla-signed version.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Copy setting name") { app.copyToClipboard("xpinstall.signatures.required") }
+                .font(.caption)
+        }
+    }
+
+    private var extensionStatusText: String {
+        let bridge = app.browserExtensionBridge
+        if bridge.hasConnectedExtension {
+            return "Connected: \(bridge.connectedBrowserNames.joined(separator: ", "))"
+        }
+        if app.browserExtensionInstaller.isConfigured {
+            return bridge.isListening ? "Waiting for extension" : "Not listening"
+        }
+        return "Not set up"
+    }
+
+    private var extensionStatusColor: Color {
+        if app.browserExtensionBridge.hasConnectedExtension { return .green }
+        if app.browserExtensionInstaller.isConfigured { return .orange }
+        return .secondary
     }
 
     private var systemBlockingSection: some View {
@@ -209,7 +346,7 @@ struct SettingsView: View {
                 )
                 .disabled(!app.settings.settings.systemWideWebsiteBlockingEnabled)
 
-                Text("Zen and Firefox can keep cached DNS, pages, and connections after /etc/hosts changes. This option asks running Zen/Firefox to quit and reopens them so the block applies immediately and clears the cached error page afterward. FocusBar only sends a normal quit request; save your work first.")
+                Text("Without the FocusBar extension, Zen and Firefox can keep cached DNS, pages, and connections after /etc/hosts changes. This option asks running Zen/Firefox to quit and reopens them when the hosts block turns on or off. FocusBar only sends a normal quit request; Firefox restores tabs only if it's set to open previous windows, and private windows don't come back. Browsers with the FocusBar extension connected are never restarted.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

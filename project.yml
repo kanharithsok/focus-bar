@@ -39,9 +39,30 @@ targets:
           copyFiles:
             destination: wrapper
             subpath: Contents/Library/LaunchDaemons
+      # Zen/Firefox extension source. The app reads its version and Settings
+      # can reveal it for loading from about:debugging.
+      - path: FocusBarFirefoxExtension
+        type: folder
+        buildPhase: resources
+    postCompileScripts:
+      # Installable packages for Settings → "Add to Zen/Firefox": an unsigned
+      # .xpi, plus the Mozilla-signed one from signed-extension/ when it matches
+      # the source. Runs every build; it only zips six small files.
+      - name: Package Zen/Firefox extension
+        script: /bin/sh "${SRCROOT}/scripts/bundle-firefox-extension.sh"
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(SRCROOT)/scripts/bundle-firefox-extension.sh
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/FocusBarBrowserGuard.xpi
     dependencies:
       - package: KeyboardShortcuts
       - target: FocusBarHelper
+        embed: true
+        link: false
+        copy:
+          destination: executables
+      - target: FocusBarBrowserBridge
         embed: true
         link: false
         copy:
@@ -56,10 +77,13 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: FocusBar
         INFOPLIST_KEY_LSUIElement: YES
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
-        INFOPLIST_KEY_NSAppleEventsUsageDescription: "FocusBar uses Apple Events only to inspect the active tab in Safari or Google Chrome when browser protection is enabled. It does not read page content."
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: "FocusBar uses Apple Events only to read and, if it's on your blocklist, redirect the active tab in Safari or a Chromium-based browser (Chrome, Brave, Edge, Arc, Vivaldi, Helium) when browser protection is enabled. It does not read page content."
         INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Kanharith Sok"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+        # The extension packaging script reads the extension folder and the
+        # optional signed package from the source tree.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
       configs:
         # Keep Debug on a distinct identity so macOS gives it a fresh
         # notification-icon cache entry during development. Release keeps the
@@ -81,11 +105,34 @@ targets:
       - path: FocusBarHelper
         excludes:
           - "*.plist"
+      # Keep the privileged helper minimal: browser-bridge code stays out.
       - path: FocusBarShared
+        excludes:
+          - BrowserBridgeProtocol.swift
+          - UnixSocket.swift
     settings:
       base:
         PRODUCT_NAME: FocusBarHelper
         PRODUCT_BUNDLE_IDENTIFIER: com.kanharithsok.FocusBar.helper
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        INFOPLIST_OUTPUT_FORMAT: binary
+        SKIP_INSTALL: YES
+
+  # Native-messaging host launched by Zen/Firefox for the FocusBar extension.
+  # Unprivileged; runs as the user and talks to the app over a user-only
+  # Unix socket. Embedded in FocusBar.app/Contents/MacOS.
+  FocusBarBrowserBridge:
+    type: tool
+    platform: macOS
+    sources:
+      - path: FocusBarBrowserBridge
+      - path: FocusBarShared/BrowserBridgeProtocol.swift
+      - path: FocusBarShared/UnixSocket.swift
+    settings:
+      base:
+        PRODUCT_NAME: FocusBarBrowserBridge
+        PRODUCT_BUNDLE_IDENTIFIER: com.kanharithsok.FocusBar.BrowserBridge
         GENERATE_INFOPLIST_FILE: YES
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         INFOPLIST_OUTPUT_FORMAT: binary

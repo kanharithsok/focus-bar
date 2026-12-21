@@ -17,6 +17,8 @@ final class AppModel {
     let systemBlockingService: SystemBlockingService
     let systemBlockingClient: SystemBlockingClient
     let mozillaRestarter: MozillaBrowserRestarter
+    let browserExtensionBridge: BrowserExtensionBridge
+    let browserExtensionInstaller: BrowserExtensionInstaller
     let capturePanel: CapturePanelController
     let notifications: NotificationService
     let loginItem: LoginItemManager
@@ -27,6 +29,7 @@ final class AppModel {
 
     @ObservationIgnored private var wakeObserver: NSObjectProtocol?
     @ObservationIgnored private var activationObserver: NSObjectProtocol?
+    @ObservationIgnored private var terminationObserver: NSObjectProtocol?
 
     init() {
         let persistence: PersistenceController
@@ -67,10 +70,13 @@ final class AppModel {
         let systemBlockingService = SystemBlockingService()
         let systemBlockingClient = SystemBlockingClient(service: systemBlockingService)
         let mozillaRestarter = MozillaBrowserRestarter()
+        let browserExtensionBridge = BrowserExtensionBridge()
+        let browserExtensionInstaller = BrowserExtensionInstaller()
         let blockingEngine = BlockingEngine(
             attemptStore: blockedAttempts,
             notifications: notifications,
-            systemBlocking: systemBlockingClient
+            systemBlocking: systemBlockingClient,
+            extensionBridge: browserExtensionBridge
         )
 
         self.persistence = persistence
@@ -84,6 +90,8 @@ final class AppModel {
         self.systemBlockingService = systemBlockingService
         self.systemBlockingClient = systemBlockingClient
         self.mozillaRestarter = mozillaRestarter
+        self.browserExtensionBridge = browserExtensionBridge
+        self.browserExtensionInstaller = browserExtensionInstaller
         self.capturePanel = CapturePanelController()
         self.notifications = notifications
         self.loginItem = loginItem
@@ -97,6 +105,13 @@ final class AppModel {
         }
         sessionManager.onBlockingSuspensionChanged = { [weak self] suspended in
             self?.blockingEngine.setSuspended(suspended)
+        }
+        blockingEngine.onConfigurationChanged = { [weak self] in
+            self?.blockingConfigurationDidChange()
+        }
+        // A browser running the FocusBar extension doesn't need a restart.
+        mozillaRestarter.extensionConnectedBundleIDs = { [weak browserExtensionBridge] in
+            browserExtensionBridge?.connectedBundleIDs ?? []
         }
 
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
@@ -119,6 +134,16 @@ final class AppModel {
                 await self?.sync.syncNow()
             }
         }
+
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.browserExtensionBridge.stopListening()
+            }
+        }
     }
 
     func start() async {
@@ -131,6 +156,12 @@ final class AppModel {
         await intentions.load()
         await blockedAttempts.load()
         systemBlockingService.refresh()
+        browserExtensionInstaller.repairOutdatedManifests()
+        if browserExtensionInstaller.isConfigured {
+            // Listen before restoring a session so a reconnecting extension
+            // receives the block state immediately.
+            browserExtensionBridge.startListening()
+        }
         await sessionManager.restore()
         await sync.start()
         loginItem.refresh()
@@ -167,6 +198,7 @@ final class AppModel {
         systemBlockingService.clearError()
         systemBlockingClient.clearError()
         mozillaRestarter.clearError()
+        browserExtensionBridge.clearError()
         sync.clearError()
         blockedAttempts.clearError()
         stats.clearError()
@@ -183,6 +215,7 @@ final class AppModel {
             systemBlockingService.lastError,
             systemBlockingClient.lastError,
             mozillaRestarter.lastError,
+            browserExtensionBridge.lastError,
             sync.lastError,
             blockedAttempts.lastError,
             stats.lastError,
@@ -249,6 +282,37 @@ final class AppModel {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
+    /// Connects `browser` and opens the FocusBar extension in it, which then
+    /// asks the user to add it. Also used to update an older extension.
+    func addBrowserExtension(to browser: GeckoBrowser) {
+        guard browserExtensionInstaller.addExtension(to: browser) else { return }
+        browserExtensionBridge.startListening()
+    }
+
+    /// Connects Zen/Firefox for loading the extension from about:debugging and
+    /// copies the extension's manifest.json location to the clipboard.
+    func loadBrowserExtensionTemporarily() {
+        let installer = browserExtensionInstaller
+        guard installer.prepareTemporaryInstall(),
+              let manifest = installer.temporaryAddOnManifestURL
+        else {
+            return
+        }
+        copyToClipboard(manifest.path)
+        browserExtensionBridge.startListening()
+    }
+
+    func copyToClipboard(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+    }
+
+    func disconnectBrowserExtension() {
+        browserExtensionInstaller.remove()
+        browserExtensionBridge.stopListening()
+    }
+
     private func beginBlocking(for session: ActiveSession) {
         notifications.requestAuthorizationIfNeeded(enabled: settings.settings.notificationsEnabled)
         blockingEngine.start(
@@ -256,20 +320,17 @@ final class AppModel {
             preset: settings.preset(id: session.blocklistPresetID),
             settings: settings.settings
         )
+    }
 
-        if settings.settings.systemWideWebsiteBlockingEnabled,
-           settings.settings.restartMozillaBrowsersOnSessionChange {
-            mozillaRestarter.restartWhenBlockStateChanges(expectedBlocked: true)
-        }
+    /// Session start/end, break suspension, and mid-session setting changes
+    /// all land here. The restarter acts only if /etc/hosts actually changed.
+    private func blockingConfigurationDidChange() {
+        guard settings.settings.restartMozillaBrowsersOnSessionChange else { return }
+        mozillaRestarter.restartIfBlockStateChanges()
     }
 
     private func endBlocking(record: SessionRecord) {
         blockingEngine.stop()
-
-        if settings.settings.systemWideWebsiteBlockingEnabled,
-           settings.settings.restartMozillaBrowsersOnSessionChange {
-            mozillaRestarter.restartWhenBlockStateChanges(expectedBlocked: false)
-        }
 
         guard settings.settings.notificationsEnabled else { return }
         let title = record.kind == .hyperfocus ? "Hyperfocus ended" : "Break ended"
@@ -312,6 +373,9 @@ final class AppModel {
         }
         if let activationObserver {
             NotificationCenter.default.removeObserver(activationObserver)
+        }
+        if let terminationObserver {
+            NotificationCenter.default.removeObserver(terminationObserver)
         }
     }
 }

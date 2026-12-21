@@ -209,6 +209,27 @@ Acceptance:
 - [ ] Manual: enable sync on two Macs with the same iCloud Drive folder, verify propagation in both directions, relaunch, and verify deletions/settings behave as described.
 - [ ] Manual: verify macOS folder-access permission survives relaunch and that an unavailable/offline iCloud Drive surfaces an error without blocking local use.
 
+### M8 — Browser coverage and hardening
+
+Status: **implemented 2026-12-21; build, 148 unit tests, and 17 extension/packaging tests pass. Zen launched the bridge in a real run; the remaining real-browser checks and Mozilla signing are open (`FB-014`, `FB-015`, `FB-017`, `FU-022`, `FU-023`).**
+
+- **Zen/Firefox extension (`D-015`).** `FocusBarFirefoxExtension` blocks main-frame navigations with `webRequest` before Zen/Firefox consult their DNS cache or connection pool, so no browser restart is needed. It redirects already-open matching tabs at session start, returns them afterward, and retries a just-unblocked page once with the cache bypassed. It gets the block state through native messaging from the embedded, unprivileged `FocusBarBrowserBridge`, which relays to a mode-0600, same-UID Unix socket served by the app. Fail-open when FocusBar or the bridge is unavailable. Settings → Blocking → **Add to Zen/Firefox…** writes the shared native-messaging manifest (`~/Library/Application Support/Mozilla/NativeMessagingHosts`, which Zen also reads) and opens the bundled extension package in that browser, which asks to add it (`D-016`). A Mozilla-signed package is preferred and bundled automatically when `signed-extension/` has one matching the source; otherwise Zen installs the unsigned package after the user turns off `xpinstall.signatures.required`. **Load temporarily…** stays for quick tests.
+- **Chromium browsers in the tab guard (`D-014`).** Brave, Edge, Arc, Vivaldi, and Helium use Chrome's scripting dictionary, addressed by bundle identifier.
+- **Restart workaround fixed.** The Zen/Firefox restart now runs only when the marked hosts section actually appears or disappears (previously it restarted at the end of every session, including breaks that never blocked), also covers break suspension and mid-session setting changes, and skips browsers whose extension is connected.
+- **Helper fails closed (`D-013`).** Without a valid team identifier the helper refuses every XPC client instead of accepting any Apple-issued certificate.
+- **Sync race fixed.** Records created or deleted while the folder sync was in flight were overwritten by the engine's older merge (a finished session or new capture could vanish; a deleted capture could return). The coordinator now re-merges with the current local state and updates every store before suspending.
+
+Acceptance:
+- [x] Bridge target builds and embeds at `Contents/MacOS/FocusBarBrowserBridge`; extension files are in `Contents/Resources/FocusBarFirefoxExtension/`; the privileged helper contains no bridge code; helper `--self-test` passes.
+- [x] Unit tests: protocol framing/limits, socket server (state push, hello/blocked, disconnects, stale vs. live socket, non-socket file refusal, 0600 mode), installer (installed browsers only, moved-app repair, foreign files untouched), engine validation of extension reports, restarter transitions, helper requirement, Chromium definitions, and edits during an in-flight sync (fails against the old code).
+- [x] End-to-end unit test launches the embedded bridge, relays hello/blocked to the app and state to the "browser", reports inactive when the app stops, and exits on stdin EOF.
+- [x] Extension logic tests (Node, no packages): matching, sanitizing, redirects, attempt de-duplication, open-tab sweep, fail-open, post-session recovery reload.
+- [x] Real Zen 1.27.1b launched the bridge from the Mozilla-folder manifest and exchanged state with FocusBar. The first attempt showed Zen ignores `zen/NativeMessagingHosts`; the installer now writes the Mozilla folder.
+- [x] Build phase packages the extension; signed packages are bundled only when they match the source (unit and Node tests).
+- [ ] Manual: Zen and Firefox real-browser run (Add to Zen/Firefox…, install prompt, session redirects, attempt counting, fail-open on quit, tabs return, survives restart).
+- [ ] Manual: Automation prompt and redirect in Brave, Helium, and (if installed) Edge, Arc, Vivaldi.
+- [ ] Owner: sign the extension through addons.mozilla.org (unlisted) for persistent installs.
+
 ## 4. Key decisions and assumptions
 
 - **No Xcode project existed.** Generated one with XcodeGen; `project.yml` is authoritative.
@@ -281,6 +302,14 @@ xcodebuild -project FocusBar.xcodeproj -scheme FocusBarUITests \
 
 | Date | Check | Result |
 | --- | --- | --- |
+| 2026-12-21 | `xcodebuild ... test` (macOS, M8 install flow) | **148 tests, 0 failures**, no Swift warnings |
+| 2026-12-21 | `node --test scripts/firefox-extension.test.mjs` (M8 install flow) | **17 tests, 0 failures** (adds packaging build-phase tests) |
+| 2026-12-21 | Zen 1.27.1b **Add to Zen…** (unsigned) | With `xpinstall.signatures.required` set to false by the owner, Zen showed its install prompt, installed the extension into the profile, launched the bridge, and FocusBar showed Connected |
+| 2026-12-21 | Zen 1.27.1b native messaging | Manifest in `zen/NativeMessagingHosts` was ignored; the same manifest in `Mozilla/NativeMessagingHosts` made Zen launch `FocusBarBrowserBridge` within about 35 s; a hand-run bridge exchanged hello/state with the Debug app |
+| 2026-12-21 | `xcodebuild ... build` (Debug, macOS, M8) | **BUILD SUCCEEDED**; bridge embedded; helper contains no bridge symbols; helper `--self-test` ok |
+| 2026-12-21 | `xcodebuild ... test` (macOS, M8) | **139 tests, 0 failures** (105 before M8) |
+| 2026-12-21 | `node --test scripts/firefox-extension.test.mjs` | **14 tests, 0 failures** |
+| 2026-12-21 | In-flight sync regression | New test fails against the previous apply logic (3 losses) and passes with the fix |
 | 2026-11-11 | Signed Release 1.0.1 (build 2) build/install | **BUILD SUCCEEDED**; universal arm64+x86_64; codesign valid; installed in `/Applications`; launched |
 | 2026-11-11 | `xcodebuild ... build` (Debug, macOS, M7) | **BUILD SUCCEEDED** |
 | 2026-11-11 | `xcodebuild ... test` (macOS, M7) | **105 tests, 0 failures** |
@@ -322,7 +351,7 @@ Automated coverage includes:
 
 ## 8. Current state / next actions
 
-- v1 feature set implemented (M1–M6), plus M7 optional multi-Mac sync; M6 and M7 are opt-in from Settings.
+- v1 feature set implemented (M1–M6), plus M7 optional multi-Mac sync and M8 browser coverage/hardening; M6, M7, and the Zen/Firefox extension are opt-in from Settings.
 - Automated build and unit tests pass in this environment, along with the signed `FocusBarUITests` menu-bar smoke test. Already verified locally on macOS 27.2: Safari/Chrome Automation redirects; Safari/Chrome/Brave/Zen system-wide blocking; helper registration, hosts apply/remove, lease expiry, and reinstall cleanup; Zen restart at session start/end. See the verification log above.
 - Remaining manual, permission-dependent verification:
   1. Visually inspect the menu-bar-only behavior and popover layout on a real desktop (`FocusBarUITests` covers the layout smoke test).
@@ -330,7 +359,7 @@ Automated coverage includes:
   3. Verify the global capture shortcut and panel focus.
   4. Confirm notification permission/display.
   5. Register FocusBar as a login item and verify launch after logout/login.
-  6. Verify Firefox/Arc if installed.
+  6. Verify Firefox/Arc if installed; verify the Zen/Firefox extension and the Chromium tab guard (M8).
   7. Force-quit FocusBar during a real app session and verify lease cleanup; reboot and verify stale-block cleanup.
   8. Verify M7 on two Macs with the same iCloud Drive folder: propagation, relaunch access, deletions, shared settings, and device-local active session/helper state.
 - Optional macOS Focus/Shortcuts integration is not implemented; it was marked optional in the brief.

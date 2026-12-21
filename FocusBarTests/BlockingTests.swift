@@ -36,6 +36,7 @@ final class BlockingPlanTests: XCTestCase {
 
         XCTAssertTrue(plan.appBlockingEnabled)
         XCTAssertTrue(plan.websiteBlockingEnabled)
+        XCTAssertTrue(plan.extensionBlockingEnabled)
         XCTAssertEqual(plan.appCount, 1)
         XCTAssertEqual(plan.domainCount, 2)
         XCTAssertFalse(plan.suspended)
@@ -100,6 +101,7 @@ final class BlockingPlanTests: XCTestCase {
 
         XCTAssertFalse(plan.appBlockingEnabled)
         XCTAssertFalse(plan.websiteBlockingEnabled)
+        XCTAssertFalse(plan.extensionBlockingEnabled)
         XCTAssertTrue(plan.suspended)
         XCTAssertTrue(plan.notes.contains { $0.contains("suspended") })
     }
@@ -127,7 +129,38 @@ final class BlockingPlanTests: XCTestCase {
 
         XCTAssertTrue(plan.appBlockingEnabled)
         XCTAssertFalse(plan.websiteBlockingEnabled)
+        XCTAssertTrue(
+            plan.extensionBlockingEnabled,
+            "The Zen/Firefox extension ships its own blocked page"
+        )
         XCTAssertTrue(plan.notes.contains { $0.contains("blocked page") })
+    }
+
+    func testExtensionBlockingFollowsTheWebsiteSettingAndBreaks() {
+        var settings = AppSettings.defaults()
+        settings.blockWebsites = false
+        XCTAssertFalse(BlockingPlan.make(
+            session: session(),
+            preset: preset,
+            settings: settings,
+            blockedPageAvailable: true
+        ).extensionBlockingEnabled)
+
+        settings.blockWebsites = true
+        settings.blockDuringScatterfocus = false
+        XCTAssertFalse(BlockingPlan.make(
+            session: session(kind: .scatterfocus),
+            preset: preset,
+            settings: settings,
+            blockedPageAvailable: true
+        ).extensionBlockingEnabled)
+
+        XCTAssertFalse(BlockingPlan.make(
+            session: session(),
+            preset: BlocklistPreset(name: "Apps only", apps: [BlockedApp(bundleID: "com.example.app", name: "Example")]),
+            settings: .defaults(),
+            blockedPageAvailable: true
+        ).extensionBlockingEnabled)
     }
 
     func testEmptyAppListIsReported() {

@@ -16,6 +16,8 @@ Evaluate readiness; do not deploy, publish, tag, or notarize as part of the revi
 - [ ] `xcodegen generate` produces no unexpected project diff (only if project.yml/file membership changed).
 - [ ] Debug build PASS with `CODE_SIGNING_ALLOWED=NO`.
 - [ ] Full unit suite PASS with the recorded test count and zero failures.
+- [ ] `node --test scripts/firefox-extension.test.mjs` PASS.
+- [ ] If the signed extension should ship: the build log has no "signed-extension/focusbar-browser-guard.xpi doesn't match" warning, and the app contains `FocusBarBrowserGuard-signed.xpi`.
 - [ ] Signed `FocusBarUITests` smoke test PASS (or explicit BLOCKED with reason).
 - [ ] `git diff --check` PASS; no build artifacts, result bundles, or corrupt files staged.
 - [ ] No secrets, signing identities, team IDs, personal data, or absolute home paths in the diff.
@@ -32,7 +34,8 @@ Evaluate readiness; do not deploy, publish, tag, or notarize as part of the revi
 ## 4. Security and privacy
 
 - [ ] No new TCC permission, entitlement, LaunchDaemon, or network code was added without review.
-- [ ] Helper XPC caller validation and hostname validation are intact.
+- [ ] Helper XPC caller validation (team-pinned, fail closed) and hostname validation are intact.
+- [ ] Browser bridge: socket 0600 and same-UID only; message size limits intact; the helper target contains no bridge code; extension makes no network requests and has no new permissions without review.
 - [ ] Only the marked `/etc/hosts` section is touched; permissions preserved; writes atomic.
 - [ ] Lease cleanup covers session end, expiry, force-quit, unregister/SIGTERM, reinstall, and reboot.
 - [ ] No full URLs, paths, queries, page content, focus/capture text, or secrets in persistence, snapshots, or logs.
@@ -57,7 +60,8 @@ Record date, macOS version, browser/app versions, and signing class (not team ID
 - [ ] Scatterfocus and global capture shortcut work; panel focus is usable.
 - [ ] Intentions and history/stats behave; relaunch restores correctly.
 - [ ] App hide/normal quit request is honest and non-destructive.
-- [ ] Safari/Chrome Automation permission and active-tab redirect work; denial is honest.
+- [ ] Safari/Chrome Automation permission and active-tab redirect work; denial is honest. Brave/Edge/Arc/Vivaldi/Helium where installed (`FB-014`).
+- [ ] Zen/Firefox extension: Add to Zen/Firefox…, install prompt, redirects, attempt counting, fail-open on quit, tabs return, survives a browser restart (`FB-015`, `FB-017`).
 - [ ] Notifications request at the documented point and deliver or fail honestly.
 - [ ] Start at login survives logout/login.
 - [ ] Helper registration/approval, hosts apply/remove, mid-session toggle, force-quit lease, reboot cleanup.
@@ -78,4 +82,7 @@ Record date, macOS version, browser/app versions, and signing class (not team ID
 - `FB-005` helper lifecycle/force-quit/reboot manual verification.
 - `FB-006` two-Mac sync manual verification.
 - `FB-009` accessibility/VoiceOver audit.
+- `FB-012` signed check that the fail-closed helper still accepts the signed app.
+- `FB-014`/`FB-015` real-browser checks for the Chromium tab guard and the Zen/Firefox extension.
+- `FB-016` Mozilla signing before the extension is recommended to others (`FU-022`).
 - Stable signing/notarization and Homebrew cask process remain owner decisions.
